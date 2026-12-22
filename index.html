@@ -1822,6 +1822,21 @@
       .guard-devtools-mask.show { display: block; }
       @media print { .guard-devtools-mask { display: none !important; } }
     
+
+      /* 六属性上色：生命绿 攻击红 防御蓝 暴击黄 抗暴青 抗魔紫 */
+      .build-item-stats .stat-life, #buildTotals .box.stat-life span, #buildTotals .box.stat-life b { color:#1e9e4a; }
+      .build-item-stats .stat-atk, #buildTotals .box.stat-atk span, #buildTotals .box.stat-atk b { color:#e23b3b; }
+      .build-item-stats .stat-def, #buildTotals .box.stat-def span, #buildTotals .box.stat-def b { color:#2b6fe2; }
+      .build-item-stats .stat-crit, #buildTotals .box.stat-crit span, #buildTotals .box.stat-crit b { color:#b8860b; }
+      .build-item-stats .stat-anticrit, #buildTotals .box.stat-anticrit span, #buildTotals .box.stat-anticrit b { color:#0e8a9e; }
+      .build-item-stats .stat-kangmo, #buildTotals .box.stat-kangmo span, #buildTotals .box.stat-kangmo b { color:#8b3fd9; }
+      #buildTotals .box.stat-life { background:#eaf7ee; border-color:#bfe6cb; }
+      #buildTotals .box.stat-atk { background:#fdecec; border-color:#f5c2c2; }
+      #buildTotals .box.stat-def { background:#eaf1fd; border-color:#c2d6f7; }
+      #buildTotals .box.stat-crit { background:#fdf6e0; border-color:#f0dfa8; }
+      #buildTotals .box.stat-anticrit { background:#e6f6f8; border-color:#b5e2e9; }
+      #buildTotals .box.stat-kangmo { background:#f3eafd; border-color:#dcc4f5; }
+      .build-slot .slot-km b { color:#8b3fd9; }
 </style>
   </head>
   <body>
@@ -2168,12 +2183,12 @@
 
       var STAT_DEFS = [
         { label: "穿戴等级", wear: true },
-        { label: "抗魔", lo: 15, hi: 16, magic: true },
-        { label: "生命", lo: 5, hi: 6 },
-        { label: "攻击", lo: 7, hi: 8 },
-        { label: "防御", lo: 9, hi: 10 },
-        { label: "暴击", lo: 11, hi: 12 },
-        { label: "抗暴", lo: 13, hi: 14 }
+        { label: "抗魔", lo: 15, hi: 16, magic: true, cls: "stat-kangmo" },
+        { label: "生命", lo: 5, hi: 6, cls: "stat-life" },
+        { label: "攻击", lo: 7, hi: 8, cls: "stat-atk" },
+        { label: "防御", lo: 9, hi: 10, cls: "stat-def" },
+        { label: "暴击", lo: 11, hi: 12, cls: "stat-crit" },
+        { label: "抗暴", lo: 13, hi: 14, cls: "stat-anticrit" }
       ];
 
       function statDefs() { return STAT_DEFS; }
@@ -2329,7 +2344,7 @@
         var defs = statDefs().filter(function (d) { return !d.wear; });
         setHtml(el("buildItemStats"), cur ? defs.map(function (d) {
           var rg = slotStatRange(slot, cur, d);
-          return "<div><span>" + d.label + "</span> <b>" + rangeText(rg[0], rg[1], build.upperOnly) + "</b></div>";
+          return '<div class="' + (d.cls||"") + '"><span>' + d.label + "</span> <b>" + rangeText(rg[0], rg[1], build.upperOnly) + "</b></div>";
         }).join("") : "<div><span>这一框空着，抗魔记 0。</span></div>");
 
         el("buildTotalTitle").textContent = "合计（已穿 " + equipped.length + " 件）" + (build.upperOnly ? "（上限）" : "（下限–上限）");
@@ -2341,7 +2356,7 @@
             var rg = slotStatRange(slot2, r2, d);
             lo += rg[0]; hi += rg[1];
           });
-          return '<div class="box"><span>' + d.label + "</span><b>" + (equipped.length ? rangeText(lo, hi, build.upperOnly) : "0") + "</b></div>";
+          return '<div class="box ' + (d.cls||"") + '"><span>' + d.label + "</span><b>" + (equipped.length ? rangeText(lo, hi, build.upperOnly) : "0") + "</b></div>";
         }).join(""));
         if (!equipped.length) {
           setHtml(el("buildLine"), "还没穿任何饰品。");
