@@ -1780,7 +1780,7 @@
         padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
       }
       .back-to-nav:hover { border-color: #ff8fab; background: #ffd6e3; }
-      .back-to-nav:active { background: #ffc2d9; }
+      .back-to-nav:active { background: #ffc2d9; transform: scale(0.9); }
       .back-to-nav:focus-visible {
         outline: 3px solid rgba(255, 143, 171, 0.55); outline-offset: 2px;
       }
@@ -3672,10 +3672,20 @@
          不改地址、不加记录，退出一次就出去 */
       (function () {
         function scrollToId(id) {
+          var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          var behavior = reduce ? "auto" : "smooth";
+          /* 网页版导航是吸顶的（sticky）：滚下去后它一直贴在顶部，
+             对它 scrollIntoView 浏览器认为已经在眼前、不会滚，看起来点箭头没反馈。
+             返回导航直接滚到页面最顶；跳板块按绝对位置滚，避开吸顶导航高度 */
+          if (id === "top-nav") {
+            window.scrollTo({ top: 0, behavior: behavior });
+            return;
+          }
           var target = document.getElementById(id);
           if (!target) return;
-          var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+          var offset = window.innerWidth >= 721 ? 84 : 16;
+          var y = target.getBoundingClientRect().top + window.scrollY - offset;
+          window.scrollTo({ top: Math.max(0, y), behavior: behavior });
         }
         document.addEventListener("click", function (e) {
           var btn = e.target.closest("[data-scroll-target]");
