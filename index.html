@@ -4937,18 +4937,18 @@
            洗炼符只算超过 baseLv 自己拉的级数 */
         function isSideFirst(idx) { return idx === 0 || idx === 4; }
         function firstLv() { return 1 + Math.floor(Math.random() * 3); }
-        function pickAttr() {
+        function pickAttr(excludeIdx) {
           var total = 0, i;
-          for (i = 0; i < ATTRS.length; i++) total += ATTRS[i].w;
+          for (i = 0; i < ATTRS.length; i++) { if (i === excludeIdx) continue; total += ATTRS[i].w; }
           var r = Math.random() * total;
-          for (i = 0; i < ATTRS.length; i++) { r -= ATTRS[i].w; if (r < 0) return i; }
-          return ATTRS.length - 1;
+          for (i = 0; i < ATTRS.length; i++) { if (i === excludeIdx) continue; r -= ATTRS[i].w; if (r < 0) return i; }
+          return excludeIdx === ATTRS.length - 1 ? ATTRS.length - 2 : ATTRS.length - 1;
         }
         /* 重铸时先换掉当前技能：当前这条不参与本次抽取，从剩下 42 条里抽；
            只去掉当前这一条，重复的另一条（如阵·查克拉之外的克·查克拉）还在池子里，
            所以同名秘卷技还能再出现。重复的各算一个，池子不去重 */
         function pickSkill(exclude) {
-          var pool = exclude ? SKILLS.filter(function (s) { return s !== exclude; }) : SKILLS;
+          var pool = exclude ? SKILLS.filter(function (s) { return s.name !== exclude.name; }) : SKILLS;
           return pool[Math.floor(Math.random() * pool.length)];
         }
         function attrAllDone() {
@@ -5342,7 +5342,7 @@
           var slot = slots[state.selected];
           if (!slot.unlocked) return;
           if (slot.kind === "attr") {
-            pending = { idx: state.selected, attrIdx: pickAttr() };
+            pending = { idx: state.selected, attrIdx: pickAttr(slot.attrIdx) };
             tally[pending.attrIdx]++;
           } else {
             /* 当前技能不参与本次抽取，重复的另一条还在池子里，
