@@ -2715,6 +2715,8 @@
       .src-accessory { --src: #db2777; }
       .src-ninja { --src: #2563eb; }
       .src-rencang { --src: #65a30d; }
+      .src-element { --src: #e8590c; }
+      .src-ninja-element { --src: #0e7490; }
       .src-summon { --src: #7c3aed; }
       .src-collect { --src: #92400e; }
       .src-magatama { --src: #16a34a; }
@@ -2823,6 +2825,8 @@
       .pw-simple-hero .power-hero-label { font-size: 15px; font-weight: 700; }
       .pw-simple-hero .power-hero-total { font-size: clamp(24px, 7.2vw, 46px); letter-spacing: -0.01em; }
       .pw-simple-tip { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+      .pw-save-status { flex-basis: 100%; margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+      .pw-save-status.is-warn { color: var(--accent); font-weight: 700; }
       .pw-cards { display: grid; gap: 12px; margin-top: 14px; }
       .pw-card { border: 2px solid var(--line); border-radius: 20px; background: var(--card); padding: 13px 16px 14px; }
       .pw-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 14px; }
@@ -2885,6 +2889,81 @@
       /* 战力页很长，标题的 ↑ 在最上面够不着：最底下再放一个同款返回箭头，
          填完点它回顶部导航栏看合计 */
       .pw-back-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+      /* ===== 战力页最底下：上传截图自动识别填数 =====
+         点框选截图（可多选、可拖进来），在本机识别生命/攻击/防御/暴击/抗暴
+         和元素攻防，识别完先列核对清单，确认了才填进对应栏 */
+      .pw-ocr { margin-top: 18px; }
+      .pw-ocr-box {
+        display: flex; flex-direction: column; align-items: center; gap: 5px;
+        width: 100%; padding: 26px 16px 22px; border: 2.5px dashed #ff8fab;
+        border-radius: 22px; background: linear-gradient(160deg, #fffafd, #ffeef5);
+        color: var(--ink); font: inherit; cursor: pointer; text-align: center;
+      }
+      .pw-ocr-box:hover, .pw-ocr-box.is-drag { background: #ffe3ee; border-color: var(--accent); }
+      .pw-ocr-box:focus-visible { outline: 3px solid rgba(255, 143, 171, .6); outline-offset: 2px; }
+      .pw-ocr-box[aria-disabled="true"] { opacity: .65; cursor: wait; }
+      .pw-ocr-box .pw-ocr-icon { font-size: 34px; line-height: 1; color: var(--accent); }
+      .pw-ocr-box b { font-family: var(--cute-font); font-size: 20px; font-weight: 400; letter-spacing: .03em; }
+      .pw-ocr-box span { color: var(--muted); font-size: 13px; }
+      .pw-ocr-target { display: flex; align-items: center; gap: 9px; margin-top: 11px; flex-wrap: wrap; }
+      .pw-ocr-target label { font-weight: 700; font-size: 14px; }
+      .pw-ocr-target select {
+        min-height: 42px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 12px;
+        background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 700;
+      }
+      .pw-ocr-target select:focus-visible { outline: 3px solid rgba(255,143,171,.55); outline-offset: 1px; }
+      .pw-ocr-target .pw-ocr-hint { color: var(--muted); font-size: 12.5px; }
+      .pw-ocr-status { margin: 10px 2px 0; color: var(--muted); font-size: 13.5px; min-height: 1.4em; }
+      .pw-ocr-status.is-warn { color: var(--accent); font-weight: 700; }
+      .pw-ocr-progress { height: 9px; margin-top: 7px; border-radius: 999px; background: #ffe3ee; overflow: hidden; }
+      .pw-ocr-progress i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--accent); transition: width .25s ease; }
+      @media (prefers-reduced-motion: reduce) { .pw-ocr-progress i { transition: none; } }
+      .pw-ocr-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+      .pw-ocr-thumbs img { width: 62px; height: 62px; object-fit: cover; border-radius: 12px; border: 2px solid var(--line); }
+      .pw-ocr-review { margin-top: 14px; border: 2px solid #ffc2d4; border-radius: 20px; background: #fffafd; padding: 14px 14px 12px; }
+      .pw-ocr-review h3 { margin: 0; font-family: var(--cute-font); font-weight: 400; font-size: 19px; }
+      .pw-ocr-review .pw-ocr-sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+      .pw-ocr-rows { display: grid; gap: 8px; margin-top: 12px; }
+      .pw-ocr-row {
+        display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(104px, 150px);
+        gap: 4px 9px; align-items: center; padding: 9px 10px;
+        border: 2px solid var(--line); border-radius: 15px; background: #fff;
+      }
+      .pw-ocr-row.is-off { opacity: .55; }
+      .pw-ocr-row.is-uncertain { border-color: #f3c969; background: #fffdf4; }
+      .pw-ocr-toggle {
+        width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line);
+        background: #fff; color: var(--muted); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; padding: 0;
+      }
+      .pw-ocr-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .pw-ocr-row-main { min-width: 0; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+      .pw-ocr-row-main select {
+        min-height: 38px; max-width: 132px; padding: 4px 7px; border: 2px solid var(--line);
+        border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700;
+      }
+      .pw-ocr-attr { font-weight: 800; font-size: 15.5px; white-space: nowrap; }
+      .pw-ocr-badge { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e7f6ec; color: #1d7a43; white-space: nowrap; }
+      .pw-ocr-badge.is-uncertain { background: #fdf0d2; color: #96690a; }
+      .pw-ocr-row-note { grid-column: 2 / -1; color: var(--muted); font-size: 12.5px; }
+      .pw-ocr-row-note:empty { display: none; }
+      .pw-ocr-value {
+        width: 100%; min-width: 0; min-height: 42px; padding: 6px 9px; text-align: center;
+        border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink);
+        font: inherit; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums;
+      }
+      .pw-ocr-value:focus-visible, .pw-ocr-row-main select:focus-visible, .pw-ocr-toggle:focus-visible {
+        outline: 3px solid rgba(255,143,171,.55); outline-offset: 1px; }
+      .pw-ocr-actions[hidden], .pw-ocr-review[hidden], .pw-ocr-progress[hidden] { display: none !important; }
+      .pw-ocr-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+      .pw-ocr-actions .more-btn { flex: 1 1 140px; }
+      .pw-ocr-actions .pw-ocr-confirm { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 800; }
+      .pw-ocr-actions .more-btn[disabled] { opacity: .5; cursor: not-allowed; }
+      .pw-input.pw-ocr-filled { border-color: var(--accent) !important; background: #fff0f6 !important; box-shadow: 0 0 0 3px rgba(255,143,171,.35); }
+      @media (max-width: 560px) {
+        .pw-ocr-row { grid-template-columns: 38px minmax(0, 1fr) minmax(92px, 118px); padding: 8px; }
+        .pw-ocr-row-main select { max-width: 108px; font-size: 13.5px; }
+        .pw-ocr-value { font-size: 15px; }
+      }
       /* 战力来源条：合计下面一块，总条看占比，八个渠道各一条比长短，
          点一行跳到下面对应的卡片去填 */
       .pw-breakdown { margin-top: 14px; border: 2px solid var(--line); border-radius: 20px;
@@ -2955,7 +3034,7 @@
         border-radius: 50%; background: var(--src, var(--accent)); margin-right: 8px; }
       .pw-fields-total { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 10px;
         padding-top: 11px; margin-top: 9px; }
-      /* 五项卡（忍具/忍藏）：上排三项、下排暴击抗暴各占半行，不留空位 */
+      /* 五项卡（饰品/忍具/忍藏）：上排三项，下面每排两项各占半行，不留空位 */
       .pw-fields-total:has(> :nth-child(5)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
       .pw-fields-total:has(> :nth-child(5)) > :nth-child(-n+3) { grid-column: span 2; }
       .pw-fields-total:has(> :nth-child(5)) > :nth-child(n+4) { grid-column: span 3; }
@@ -2967,6 +3046,48 @@
       .pw-fields-total .pw-field:nth-child(3) > span::before { background: #3b82c4; }
       .pw-fields-total .pw-field:nth-child(4) > span::before { background: #e8a100; }
       .pw-fields-total .pw-field:nth-child(5) > span::before { background: #0e9594; }
+      /* 忍藏元素、忍具元素各单独一卡：水、火、土、雷、风五系分开填，
+         每系攻左防右各占半行，色点按系走（水蓝、火红、土棕、雷黄、风绿） */
+      #pwCard-element .pw-fields-total,
+      #pwCard-ninjaElement .pw-fields-total { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #pwCard-element .pw-field,
+      #pwCard-ninjaElement .pw-field { grid-column: span 1; }
+      #pwCard-element .pw-field:nth-child(1) > span::before,
+      #pwCard-element .pw-field:nth-child(2) > span::before,
+      #pwCard-ninjaElement .pw-field:nth-child(1) > span::before,
+      #pwCard-ninjaElement .pw-field:nth-child(2) > span::before { background: #1971c2; }
+      #pwCard-element .pw-field:nth-child(3) > span::before,
+      #pwCard-element .pw-field:nth-child(4) > span::before,
+      #pwCard-ninjaElement .pw-field:nth-child(3) > span::before,
+      #pwCard-ninjaElement .pw-field:nth-child(4) > span::before { background: #e03131; }
+      #pwCard-element .pw-field:nth-child(5) > span::before,
+      #pwCard-element .pw-field:nth-child(6) > span::before,
+      #pwCard-ninjaElement .pw-field:nth-child(5) > span::before,
+      #pwCard-ninjaElement .pw-field:nth-child(6) > span::before { background: #a16207; }
+      #pwCard-element .pw-field:nth-child(7) > span::before,
+      #pwCard-element .pw-field:nth-child(8) > span::before,
+      #pwCard-ninjaElement .pw-field:nth-child(7) > span::before,
+      #pwCard-ninjaElement .pw-field:nth-child(8) > span::before { background: #e8a100; }
+      #pwCard-element .pw-field:nth-child(9) > span::before,
+      #pwCard-element .pw-field:nth-child(10) > span::before,
+      #pwCard-ninjaElement .pw-field:nth-child(9) > span::before,
+      #pwCard-ninjaElement .pw-field:nth-child(10) > span::before { background: #2f9e44; }
+      /* 元素卡没有拆包原图，用水火土雷风五色小圆占同样的图框 */
+      .pw-element-icon { flex: none; width: 78px; height: 56px; display: flex;
+        flex-wrap: wrap; align-items: center; align-content: center;
+        justify-content: center; gap: 3px; }
+      .pw-element-icon i { flex: none; width: 22px; height: 22px; border-radius: 50%;
+        display: grid; place-items: center; font-style: normal; font-size: 12px;
+        font-weight: 700; color: #fff; }
+      .pw-element-icon i:nth-child(1) { background: #1971c2; }
+      .pw-element-icon i:nth-child(2) { background: #e03131; }
+      .pw-element-icon i:nth-child(3) { background: #a16207; }
+      .pw-element-icon i:nth-child(4) { background: #e8a100; }
+      .pw-element-icon i:nth-child(5) { background: #2f9e44; }
+      @media (max-width: 720px) {
+        .pw-element-icon { width: 60px; height: 43px; gap: 2px; }
+        .pw-element-icon i { width: 17px; height: 17px; font-size: 10px; }
+      }
       /* 忍者加成顺序是攻击、生命、防御，色点跟着换 */
       #pwCard-percent .pw-field:nth-child(1) > span::before { background: #e03131; }
       #pwCard-percent .pw-field:nth-child(2) > span::before { background: #2e9e5b; }
@@ -3260,12 +3381,13 @@
           <div class="pw-simple-hero">
             <span class="power-hero-label">合计估算</span>
             <b class="power-hero-total" id="pwSimpleTotal">0</b>
-            <p class="pw-simple-tip">下面填各来源的总加成，这里自动加。没填的按 0 算。</p>
+            <p class="pw-simple-tip">下面填各来源的总加成，这里自动加。没填的按 0 算，忍者加成按估算计入合计。</p>
+            <p class="pw-save-status" id="pwSaveStatus" role="status">填的数会自动保存到这台设备 · 换设备不会跟过去</p>
           </div>
 
           <div class="pw-breakdown">
             <div class="pw-breakdown-head"><h3>战力来源</h3><p>从高到低排 · 右边是占合计的比例 · 点一行去填</p></div>
-            <div class="pw-stack" aria-hidden="true"><i class="pw-seg src-accessory" data-pw-seg="accessory"></i><i class="pw-seg src-equip" data-pw-seg="equip"></i><i class="pw-seg src-magatama" data-pw-seg="magatama"></i><i class="pw-seg src-scroll" data-pw-seg="scroll"></i><i class="pw-seg src-title" data-pw-seg="title"></i><i class="pw-seg src-artifact" data-pw-seg="artifact"></i><i class="pw-seg src-ninja" data-pw-seg="ninja"></i><i class="pw-seg src-rencang" data-pw-seg="rencang"></i><i class="pw-seg src-summon" data-pw-seg="summon"></i><i class="pw-seg src-talent" data-pw-seg="talent"></i><i class="pw-seg src-bond" data-pw-seg="bond"></i><i class="pw-seg src-insight" data-pw-seg="insight"></i><i class="pw-seg src-charm" data-pw-seg="charm"></i><i class="pw-seg src-percent" data-pw-seg="percent"></i></div>
+            <div class="pw-stack" aria-hidden="true"><i class="pw-seg src-accessory" data-pw-seg="accessory"></i><i class="pw-seg src-equip" data-pw-seg="equip"></i><i class="pw-seg src-magatama" data-pw-seg="magatama"></i><i class="pw-seg src-scroll" data-pw-seg="scroll"></i><i class="pw-seg src-title" data-pw-seg="title"></i><i class="pw-seg src-artifact" data-pw-seg="artifact"></i><i class="pw-seg src-ninja" data-pw-seg="ninja"></i><i class="pw-seg src-rencang" data-pw-seg="rencang"></i><i class="pw-seg src-element" data-pw-seg="element"></i><i class="pw-seg src-ninja-element" data-pw-seg="ninjaElement"></i><i class="pw-seg src-summon" data-pw-seg="summon"></i><i class="pw-seg src-talent" data-pw-seg="talent"></i><i class="pw-seg src-bond" data-pw-seg="bond"></i><i class="pw-seg src-insight" data-pw-seg="insight"></i><i class="pw-seg src-charm" data-pw-seg="charm"></i><i class="pw-seg src-percent" data-pw-seg="percent"></i></div>
             <p class="pw-breakdown-empty" id="pwBreakdownEmpty" hidden>还没填。先在下面填总加成，这里就会显示每样加了多少。</p>
             <div class="pw-rows">
               <button type="button" class="pw-row src-accessory is-zero" data-pw-row="accessory" data-pw-name="饰品" aria-label="饰品，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>饰品</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
@@ -3276,12 +3398,14 @@
               <button type="button" class="pw-row src-artifact is-zero" data-pw-row="artifact" data-pw-name="神器" aria-label="神器，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>神器</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
               <button type="button" class="pw-row src-ninja is-zero" data-pw-row="ninja" data-pw-name="忍具" aria-label="忍具，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>忍具</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
               <button type="button" class="pw-row src-rencang is-zero" data-pw-row="rencang" data-pw-name="忍藏" aria-label="忍藏，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>忍藏</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
+              <button type="button" class="pw-row src-element is-zero" data-pw-row="element" data-pw-name="忍藏元素" aria-label="忍藏元素，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>忍藏元素</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
+              <button type="button" class="pw-row src-ninja-element is-zero" data-pw-row="ninjaElement" data-pw-name="忍具元素" aria-label="忍具元素，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>忍具元素</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
               <button type="button" class="pw-row src-summon is-zero" data-pw-row="summon" data-pw-name="通灵" aria-label="通灵，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>通灵</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
               <button type="button" class="pw-row src-talent is-zero" data-pw-row="talent" data-pw-name="天赋" aria-label="天赋，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>天赋</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
               <button type="button" class="pw-row src-bond is-zero" data-pw-row="bond" data-pw-name="羁绊" aria-label="羁绊，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>羁绊</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
               <button type="button" class="pw-row src-insight is-zero" data-pw-row="insight" data-pw-name="感悟" aria-label="感悟，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>感悟</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
               <button type="button" class="pw-row src-charm is-zero" data-pw-row="charm" data-pw-name="魅力" aria-label="魅力，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>魅力</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
-              <button type="button" class="pw-row src-percent is-zero" data-pw-row="percent" data-pw-name="忍者加成" aria-label="忍者加成，还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>忍者加成</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0%</small></span></button>
+              <button type="button" class="pw-row src-percent is-zero" data-pw-row="percent" data-pw-name="忍者加成（估算）" aria-label="忍者加成（估算），还没填，点这里去填"><span class="pw-row-name"><span class="dot"></span>忍者加成</span><span class="pw-row-track"><i class="pw-row-fill"></i></span><span class="pw-row-val"><b>0</b><small>占 0% · 估算</small></span></button>
             </div>
           </div>
           <div class="pw-cards">
@@ -3326,14 +3450,14 @@
               <div class="pw-fields pw-fields-total"><label class="pw-field"><span>生命</span><input type="number" class="pw-input" id="pwCharmLife" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="魅力生命总加成" /></label><label class="pw-field"><span>攻击</span><input type="number" class="pw-input" id="pwCharmAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="魅力攻击总加成" /></label><label class="pw-field"><span>防御</span><input type="number" class="pw-input" id="pwCharmDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="魅力防御总加成" /></label></div>
             </div>
             <div class="pw-card src-percent" id="pwCard-percent">
-              <div class="pw-card-head"><img class="pw-card-icon" src="data:image/webp;base64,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" alt="忍者加成" loading="lazy" /><h3>忍者加成<small>攻击 · 生命 · 防御百分比</small></h3><span class="pw-sub"><small>小计</small><b id="pwSub-percent">0</b></span><button type="button" class="back-to-nav" data-scroll-target="top-nav" aria-label="返回导航栏" title="返回导航栏">↑</button></div>
+              <div class="pw-card-head"><img class="pw-card-icon" src="data:image/webp;base64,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" alt="忍者加成" loading="lazy" /><h3>忍者加成<small>攻击 · 生命 · 防御百分比</small></h3><span class="pw-sub"><small>小计估算</small><b id="pwSub-percent">0</b></span><button type="button" class="back-to-nav" data-scroll-target="top-nav" aria-label="返回导航栏" title="返回导航栏">↑</button></div>
               <div class="pw-fields pw-fields-total">
                 <label class="pw-field"><span>攻击 %</span><input type="number" class="pw-input" id="pwPercentAtk" min="0" max="1000" step="any" inputmode="decimal" placeholder="0" aria-label="忍者加成攻击百分比，上限 1000" /></label>
                 <label class="pw-field"><span>生命 %</span><input type="number" class="pw-input" id="pwPercentLife" min="0" max="1000" step="any" inputmode="decimal" placeholder="0" aria-label="忍者加成生命百分比，上限 1000" /></label>
                 <label class="pw-field"><span>防御 %</span><input type="number" class="pw-input" id="pwPercentDef" min="0" max="1000" step="any" inputmode="decimal" placeholder="0" aria-label="忍者加成防御百分比，上限 1000" /></label>
               </div>
-              <p class="power-note"><b>小计是估算。</b>填游戏里收集总加成的百分比，它吃的是基础属性，这里按基础占比估算，暴击、抗暴不吃。</p>
-              <p class="pw-percent-warn" id="pwPercentWarn" hidden>百分比已经填了，但其他各栏合计还是 0，所以小计是 0。先填其他各栏，这里就会按百分比加上。</p>
+              <p class="power-note"><b>估算，已计入合计。</b>填游戏里收集总加成的百分比，它吃的是基础属性，这里按实测差值校准的折算系数估算，暴击、抗暴不吃。小计已加进顶部合计，也进战力来源排序占比。</p>
+              <p class="pw-percent-warn" id="pwPercentWarn" hidden>百分比已经填了，但其他各栏合计还是 0，所以小计估算是 0。先填其他各栏，这里就会估算出来并计入合计。</p>
             </div>
           </div>
           <div class="pw-card src-accessory" id="pwCard-accessory">
@@ -3348,9 +3472,70 @@
               <div class="pw-card-head"><img class="pw-card-icon" src="data:image/webp;base64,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" alt="忍藏" loading="lazy" /><h3>忍藏<small>生命 · 攻击 · 防御 · 暴击 · 抗暴总加成</small></h3><span class="pw-sub"><small>小计</small><b id="pwSub-rencang">0</b></span><button type="button" class="back-to-nav" data-scroll-target="top-nav" aria-label="返回导航栏" title="返回导航栏">↑</button></div>
               <div class="pw-fields pw-fields-total"><label class="pw-field"><span>生命</span><input type="number" class="pw-input" id="pwRencangLife" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏生命总加成" /></label><label class="pw-field"><span>攻击</span><input type="number" class="pw-input" id="pwRencangAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏攻击总加成" /></label><label class="pw-field"><span>防御</span><input type="number" class="pw-input" id="pwRencangDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏防御总加成" /></label><label class="pw-field"><span>暴击</span><input type="number" class="pw-input" id="pwRencangCrit" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏暴击总加成" /></label><label class="pw-field"><span>抗暴</span><input type="number" class="pw-input" id="pwRencangAnticrit" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏抗暴总加成" /></label></div>
             </div>
+            <div class="pw-card src-element" id="pwCard-element">
+              <div class="pw-card-head"><span class="pw-element-icon" aria-hidden="true"><i>水</i><i>火</i><i>土</i><i>雷</i><i>风</i></span><h3>忍藏元素<small>水 · 火 · 土 · 雷 · 风分开填</small></h3><span class="pw-sub"><small>小计</small><b id="pwSub-element">0</b></span><button type="button" class="back-to-nav" data-scroll-target="top-nav" aria-label="返回导航栏" title="返回导航栏">↑</button></div>
+              <div class="pw-fields pw-fields-total"><label class="pw-field"><span>水攻</span><input type="number" class="pw-input" id="pwElemWaterAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏水元素攻" /></label><label class="pw-field"><span>水防</span><input type="number" class="pw-input" id="pwElemWaterDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏水元素防" /></label><label class="pw-field"><span>火攻</span><input type="number" class="pw-input" id="pwElemFireAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏火元素攻" /></label><label class="pw-field"><span>火防</span><input type="number" class="pw-input" id="pwElemFireDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏火元素防" /></label><label class="pw-field"><span>土攻</span><input type="number" class="pw-input" id="pwElemEarthAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏土元素攻" /></label><label class="pw-field"><span>土防</span><input type="number" class="pw-input" id="pwElemEarthDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏土元素防" /></label><label class="pw-field"><span>雷攻</span><input type="number" class="pw-input" id="pwElemThunderAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏雷元素攻" /></label><label class="pw-field"><span>雷防</span><input type="number" class="pw-input" id="pwElemThunderDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏雷元素防" /></label><label class="pw-field"><span>风攻</span><input type="number" class="pw-input" id="pwElemWindAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏风元素攻" /></label><label class="pw-field"><span>风防</span><input type="number" class="pw-input" id="pwElemWindDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍藏风元素防" /></label></div>
+              <p class="power-note">填忍藏的五系攻防，跟忍具元素栏分开填。元素攻防是<b>估算</b>：五系照游戏里分开填，元素攻五系相加每点约 20 战力、元素防五系相加每点约 5.4 战力，已计入小计和合计。</p>
+            </div>
+            <div class="pw-card src-ninja-element" id="pwCard-ninjaElement">
+              <div class="pw-card-head"><span class="pw-element-icon" aria-hidden="true"><i>水</i><i>火</i><i>土</i><i>雷</i><i>风</i></span><h3>忍具元素<small>水 · 火 · 土 · 雷 · 风分开填</small></h3><span class="pw-sub"><small>小计</small><b id="pwSub-ninjaElement">0</b></span><button type="button" class="back-to-nav" data-scroll-target="top-nav" aria-label="返回导航栏" title="返回导航栏">↑</button></div>
+              <div class="pw-fields pw-fields-total"><label class="pw-field"><span>水攻</span><input type="number" class="pw-input" id="pwNinjaElemWaterAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍具水元素攻" /></label><label class="pw-field"><span>水防</span><input type="number" class="pw-input" id="pwNinjaElemWaterDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍具水元素防" /></label><label class="pw-field"><span>火攻</span><input type="number" class="pw-input" id="pwNinjaElemFireAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍具火元素攻" /></label><label class="pw-field"><span>火防</span><input type="number" class="pw-input" id="pwNinjaElemFireDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍具火元素防" /></label><label class="pw-field"><span>土攻</span><input type="number" class="pw-input" id="pwNinjaElemEarthAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍具土元素攻" /></label><label class="pw-field"><span>土防</span><input type="number" class="pw-input" id="pwNinjaElemEarthDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍具土元素防" /></label><label class="pw-field"><span>雷攻</span><input type="number" class="pw-input" id="pwNinjaElemThunderAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍具雷元素攻" /></label><label class="pw-field"><span>雷防</span><input type="number" class="pw-input" id="pwNinjaElemThunderDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍具雷元素防" /></label><label class="pw-field"><span>风攻</span><input type="number" class="pw-input" id="pwNinjaElemWindAtk" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍具风元素攻" /></label><label class="pw-field"><span>风防</span><input type="number" class="pw-input" id="pwNinjaElemWindDef" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="忍具风元素防" /></label></div>
+              <p class="power-note">填忍具详情里的五系攻防，跟忍藏元素栏分开填。元素攻五系相加每点约 20 战力、元素防五系相加每点约 5.4 战力，已计入小计和合计。</p>
+            </div>
             <div class="pw-clear-row"><button type="button" class="more-btn" id="pwSimpleClear">全部清空</button></div>
           <p class="power-note"><b>估算，不是官方的。</b>跟游戏里对不上时，以游戏里为准。</p>
           <div class="pw-back-row"><button type="button" class="back-to-nav" data-scroll-target="top-nav" aria-label="返回导航栏" title="返回导航栏">↑</button></div>
+
+          <div class="pw-ocr" id="pwOcr">
+            <button type="button" class="pw-ocr-box" id="pwOcrBox" aria-label="上传截图，自动识别填数">
+              <span class="pw-ocr-icon" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg></span>
+              <b>点这里上传截图，自动识别填数</b>
+              <span>可多选，也可以把截图拖进来 · 识别生命、攻击、防御、暴击、抗暴和元素攻防</span>
+              <span>图片只在这台设备上识别，不上传；第一次用会下载免费识别包</span>
+            </button>
+            <input type="file" id="pwOcrFile" accept="image/*" multiple hidden />
+            <div class="pw-ocr-target">
+              <label for="pwOcrTarget">填到哪一栏</label>
+              <select id="pwOcrTarget">
+                <option value="">自动识别栏位</option>
+                <option value="accessory">饰品</option>
+                <option value="equip">装备</option>
+                <option value="magatama">勾玉</option>
+                <option value="scroll">秘卷</option>
+                <option value="title">称号</option>
+                <option value="artifact">神器</option>
+                <option value="ninja">忍具（含忍具元素）</option>
+                <option value="rencang">忍藏（含忍藏元素）</option>
+                <option value="element">忍藏元素</option>
+                <option value="ninjaElement">忍具元素</option>
+                <option value="summon">通灵</option>
+                <option value="talent">天赋</option>
+                <option value="bond">羁绊</option>
+                <option value="insight">感悟</option>
+                <option value="charm">魅力</option>
+                <option value="percent">忍者加成</option>
+              </select>
+              <span class="pw-ocr-hint">截图里没写栏位名时，先选好再上传，认得更准</span>
+            </div>
+            <p class="pw-ocr-status" id="pwOcrStatus" role="status"></p>
+            <div class="pw-ocr-progress" id="pwOcrProgress" hidden><i></i></div>
+            <div class="pw-ocr-thumbs" id="pwOcrThumbs"></div>
+            <div class="pw-ocr-review" id="pwOcrReview" hidden>
+              <h3>识别好了，核对一下</h3>
+              <p class="pw-ocr-sub" id="pwOcrReviewSub"></p>
+              <div class="pw-ocr-rows" id="pwOcrRows"></div>
+              <div class="pw-ocr-actions">
+                <button type="button" class="more-btn" id="pwOcrSelectAll">全部选中</button>
+                <button type="button" class="more-btn" id="pwOcrSelectSure">只选把握高的</button>
+                <button type="button" class="more-btn pw-ocr-confirm" id="pwOcrConfirm">确认填入</button>
+                <button type="button" class="more-btn" id="pwOcrCancel">不要了</button>
+              </div>
+            </div>
+            <div class="pw-ocr-actions" id="pwOcrDoneActions" hidden>
+              <button type="button" class="more-btn" id="pwOcrUndo">撤销这次导入</button>
+              <button type="button" class="more-btn" id="pwOcrGoto">去看看填好的</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -4984,12 +5169,109 @@
         if (e.key === "Escape") closeAllPickers();
       });
 
+      /* 经验填写自动保存：等级经验计算里全部填写框、超影和四个刷法开关、
+         月卡扫荡类型存同一份、每次覆盖，不越存越大；退出重进恢复。
+         恢复时直接填回并同步内部状态，不弹提示；全回到默认值时保存同步清掉。
+         存的是这台设备浏览器自己的本地存储，换设备/清浏览器数据不会跟过去。 */
+      var EXP_SAVE_KEY = "luaug-exp-v1";
+      var EXP_INPUT_IDS = ["curPlayerLv", "curPlayerExp", "tarPlayerLv",
+        "dailyStamina", "buyStamina", "extraStamina", "eliteRuns",
+        "otherExp", "fengraoExp", "smallCardDays", "bigCardDays"];
+      var EXP_DEFAULTS = { curPlayerLv: "", curPlayerExp: "", tarPlayerLv: "",
+        dailyStamina: "50", buyStamina: "", extraStamina: "", eliteRuns: "",
+        otherExp: "50000", fengraoExp: "30000", smallCardDays: "", bigCardDays: "" };
+      function saveExp() {
+        try {
+          var data = { v: 1, inputs: {}, chaoying: levelCalc.chaoying,
+            farmMode: farmMode, sweepType: sweepType };
+          var pristine = !data.chaoying && !farmMode && sweepType === 0;
+          EXP_INPUT_IDS.forEach(function (id) {
+            data.inputs[id] = el(id).value;
+            if (data.inputs[id] !== EXP_DEFAULTS[id]) pristine = false;
+          });
+          if (pristine) {
+            window.localStorage.removeItem(EXP_SAVE_KEY);
+          } else {
+            window.localStorage.setItem(EXP_SAVE_KEY, JSON.stringify(data));
+          }
+        } catch (e) { /* 本地存储不可用时不报错，填写和计算照常 */ }
+      }
+      function restoreExp() {
+        try {
+          var raw = window.localStorage.getItem(EXP_SAVE_KEY);
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          if (!data || typeof data !== "object") return;
+          var inputs = data.inputs && typeof data.inputs === "object" ? data.inputs : {};
+          EXP_INPUT_IDS.forEach(function (id) {
+            var v = inputs[id];
+            if (typeof v === "string" && (v.trim() === "" || isFinite(Number(v)))) {
+              el(id).value = v;
+            }
+          });
+          /* 等级和目前经验值同步回内部状态，超范围的按上下限修正 */
+          [["cur", "curPlayerLv"], ["tar", "tarPlayerLv"]].forEach(function (pair) {
+            var input = el(pair[1]);
+            var num = Number(input.value.trim());
+            if (input.value.trim() === "" || !isFinite(num)) {
+              levelCalc[pair[0]] = null;
+              input.value = "";
+            } else {
+              levelCalc[pair[0]] = clampLevel(num);
+              input.value = levelCalc[pair[0]];
+            }
+          });
+          var expNum = Number(el("curPlayerExp").value.trim());
+          if (el("curPlayerExp").value.trim() === "" || !isFinite(expNum) || expNum < 0) {
+            levelCalc.curExp = 0;
+            el("curPlayerExp").value = "";
+          } else {
+            levelCalc.curExp = Math.floor(expNum);
+            el("curPlayerExp").value = levelCalc.curExp;
+          }
+          levelCalc.chaoying = data.chaoying === true;
+          el("chaoying").checked = levelCalc.chaoying;
+          /* 刷法开关恢复时守原来的规矩：精英组合没填章次不开，
+             填了章次的装备/修罗切到对应精英组合 */
+          var modes = ["equip", "xiuluo", "eliteEquip", "eliteXiuluo"];
+          farmMode = modes.indexOf(data.farmMode) >= 0 ? data.farmMode : null;
+          var chapters = eliteChaptersInput();
+          if ((farmMode === "eliteEquip" || farmMode === "eliteXiuluo") &&
+              !(chapters !== null && chapters > 0)) farmMode = null;
+          if ((farmMode === "equip" || farmMode === "xiuluo") &&
+              chapters !== null && chapters > 0) {
+            farmMode = farmMode === "xiuluo" ? "eliteXiuluo" : "eliteEquip";
+          }
+          document.querySelectorAll("[data-farm-mode]").forEach(function (sw) {
+            sw.checked = sw.getAttribute("data-farm-mode") === farmMode;
+          });
+          if ([0, 2, 3, 4].indexOf(data.sweepType) >= 0) setSweepType(data.sweepType);
+          /* 精英章次填超 45 章恢复回来，提示照样标出来（不弹 toast） */
+          if (eliteOverLimit()) {
+            var hint = el("eliteRunsHint");
+            hint.textContent = "填超了：精英副本上限 45 章，全部扫完 135 次、1350 体力，已按 45 章算。";
+            hint.classList.add("sweep-hint-alert");
+            el("eliteRuns").setAttribute("aria-invalid", "true");
+            eliteWasOver = true;
+          }
+        } catch (e) { /* 存档读不出来就当没存过 */ }
+      }
+      /* 填框和开关的监听都挂在板块上冒泡保存：各自的计算/互斥/自动切换
+         先跑完，这里存的是最后定下来的状态；扫荡类型点完也存一份 */
+      var levelSection = el("level");
+      levelSection.addEventListener("input", saveExp);
+      levelSection.addEventListener("change", saveExp);
+      levelSection.addEventListener("click", function (e) {
+        if (e.target.closest && e.target.closest("[data-sweep-type]")) saveExp();
+      });
+
       fillBuildSelectors();
       fillCalcSelectors();
       fillResolveSelectors();
       fillLevels();
       renderPresets();
       initLevelInputs();
+      restoreExp();
       renderCalc();
       renderResolve();
       renderLevel();
@@ -5376,13 +5658,18 @@
     <script>
       /* 战力估算傻瓜式：不看属性和公式。
          饰品、装备、勾玉、秘卷、称号、神器、忍具、忍藏、通灵、天赋、羁绊、感悟、魅力都直接填总加成，
-         忍者加成按百分比加，后台按老公式系数换战力；
-         饰品、忍具和忍藏填五项（生命/攻击/防御/暴击/抗暴），其余填三项（生命/攻击/防御）；
+         忍者加成按百分比估算小计、计入顶部合计和战力来源排序占比（标注估算，
+         折算系数按实测差值校准为 0.1675193），后台按老公式系数换战力；
+         饰品、忍具、忍藏填五项（生命/攻击/防御/暴击/抗暴），
+         忍藏元素、忍具元素各单独一栏，水、火、土、雷、风五系分开填攻/防共十框
+         （五系攻相加每点约 20 战力、五系防相加每点约 5.4 战力，实测估算、
+         计入各自小计和合计、进来源排序占比），其余填三项（生命/攻击/防御）；
          都是估算、非官方 */
       (function () {
         var totalEl = document.getElementById("pwSimpleTotal");
         if (!totalEl) return;
-        var COEF = { "生命": 1, "攻击": 3.5, "防御": 11.7, "暴击": 6, "抗暴": 10 };
+        var COEF = { "生命": 1, "攻击": 3.5, "防御": 11.7, "暴击": 6, "抗暴": 10,
+          "元素攻": 20, "元素防": 5.4 };
         /* 忍者加成三项上限都是 1000，填超过自动压回 1000 */
         var PW_PERCENT_MAX = 1000;
         var PW_PERCENT_IDS = ["pwPercentAtk", "pwPercentLife", "pwPercentDef"];
@@ -5409,12 +5696,28 @@
           var v = parseFloat(input.value);
           return isFinite(v) && v > 0 ? v : 0;
         }
+        /* 元素卡五系十个框（水、火、土、雷、风，每系攻/防） */
+        var PW_ELEM_IDS = ["pwElemWaterAtk", "pwElemWaterDef", "pwElemFireAtk",
+          "pwElemFireDef", "pwElemEarthAtk", "pwElemEarthDef", "pwElemThunderAtk",
+          "pwElemThunderDef", "pwElemWindAtk", "pwElemWindDef"];
+        /* 旧版只填元素攻/防总和（或分填在忍具/忍藏卡里）：
+           五系十框还没填时先按旧总和算，用户一填五系就以五系为准、旧总和作废 */
+        var legacyElemAtk = 0, legacyElemDef = 0;
+        function legacyElementPower() {
+          if (!(legacyElemAtk > 0 || legacyElemDef > 0)) return 0;
+          var anyFilled = PW_ELEM_IDS.some(function (id) {
+            return num(document.getElementById(id)) > 0;
+          });
+          return anyFilled ? 0 :
+            legacyElemAtk * COEF["元素攻"] + legacyElemDef * COEF["元素防"];
+        }
         function render() {
           var subs = { accessory: 0, equip: 0, magatama: 0, scroll: 0, title: 0, artifact: 0,
-            ninja: 0, rencang: 0, summon: 0, talent: 0, bond: 0, insight: 0, charm: 0 };
+            ninja: 0, rencang: 0, element: 0, ninjaElement: 0, summon: 0, talent: 0, bond: 0, insight: 0, charm: 0, percent: 0 };
           /* 各栏生命/攻击/防御/暴击/抗暴总和：忍者加成按总生命、总攻击、
-             总防御估算（见下面 0.32 基础占比），暴击和抗暴不吃忍者加成 */
-          var attrTotals = { "生命": 0, "攻击": 0, "防御": 0, "暴击": 0, "抗暴": 0 };
+             总防御估算（见下面 0.1675193 折算系数），暴击和抗暴不吃忍者加成 */
+          var attrTotals = { "生命": 0, "攻击": 0, "防御": 0, "暴击": 0, "抗暴": 0,
+            "元素攻": 0, "元素防": 0 };
           function channelSub(pairs) {
             var sub = 0;
             pairs.forEach(function (pair) {
@@ -5436,10 +5739,27 @@
           subs.title = channelSub([["pwTitleLife", "生命"], ["pwTitleAtk", "攻击"], ["pwTitleDef", "防御"]]);
           /* 神器：填总加成，按系数换战力 */
           subs.artifact = channelSub([["pwArtifactLife", "生命"], ["pwArtifactAtk", "攻击"], ["pwArtifactDef", "防御"]]);
-          /* 忍具（五项）：填总加成，按系数换战力 */
+          /* 忍具（五项）：填总加成，按系数换战力，元素在忍藏/忍具元素卡单独算 */
           subs.ninja = channelSub([["pwNinjaLife", "生命"], ["pwNinjaAtk", "攻击"], ["pwNinjaDef", "防御"], ["pwNinjaCrit", "暴击"], ["pwNinjaAnticrit", "抗暴"]]);
-          /* 忍藏（五项）：填总加成，按系数换战力 */
+          /* 忍藏（五项）：填总加成，按系数换战力，元素在忍藏/忍具元素卡单独算 */
           subs.rencang = channelSub([["pwRencangLife", "生命"], ["pwRencangAtk", "攻击"], ["pwRencangDef", "防御"], ["pwRencangCrit", "暴击"], ["pwRencangAnticrit", "抗暴"]]);
+          /* 忍藏元素（单独一栏）：水、火、土、雷、风五系分开填攻/防，
+             五系攻相加 ×20、五系防相加 ×5.4，估算计入小计、合计和来源排序占比 */
+          subs.element = channelSub([["pwElemWaterAtk", "元素攻"], ["pwElemWaterDef", "元素防"],
+            ["pwElemFireAtk", "元素攻"], ["pwElemFireDef", "元素防"],
+            ["pwElemEarthAtk", "元素攻"], ["pwElemEarthDef", "元素防"],
+            ["pwElemThunderAtk", "元素攻"], ["pwElemThunderDef", "元素防"],
+            ["pwElemWindAtk", "元素攻"], ["pwElemWindDef", "元素防"]]) +
+            legacyElementPower();
+          /* 忍具元素（单独一栏，忍藏元素栏保留）：同样水、火、土、雷、风
+             五系分开填攻/防，五系攻相加 ×20、五系防相加 ×5.4，
+             估算计入忍具元素小计、合计和来源排序占比；
+             填写框带 pw-input，自动保存/恢复/全部清空都跟着走 */
+          subs.ninjaElement = channelSub([["pwNinjaElemWaterAtk", "元素攻"], ["pwNinjaElemWaterDef", "元素防"],
+            ["pwNinjaElemFireAtk", "元素攻"], ["pwNinjaElemFireDef", "元素防"],
+            ["pwNinjaElemEarthAtk", "元素攻"], ["pwNinjaElemEarthDef", "元素防"],
+            ["pwNinjaElemThunderAtk", "元素攻"], ["pwNinjaElemThunderDef", "元素防"],
+            ["pwNinjaElemWindAtk", "元素攻"], ["pwNinjaElemWindDef", "元素防"]]);
           /* 通灵：填总加成，按系数换战力 */
           subs.summon = channelSub([["pwSummonLife", "生命"], ["pwSummonAtk", "攻击"], ["pwSummonDef", "防御"]]);
           /* 天赋：填总加成，按系数换战力 */
@@ -5458,26 +5778,30 @@
           });
           /* 忍者加成填收集总加成那种大百分比（如生命 147.9%、攻击 231.6%、
              防御 160.3%），它吃的是基础属性、不是各栏总加成全部，
-             直接乘会算爆。按实测样本修正：先按各栏总生命/总攻击/总防御
-             分别乘百分比、再按系数换战力，最后乘 0.32 基础占比估算；
+             直接乘会算爆。按实测差值校准：先按各栏总生命/总攻击/总防御
+             分别乘百分比、再按系数换战力，最后乘 0.1675193 折算系数估算
+             （截图样本：各栏合计 18,604,161、实际 23,720,364，差值反推）；
              暴击、抗暴不吃忍者加成。百分比可填小数 */
           var pctAtk = Math.min(num(document.getElementById("pwPercentAtk")), PW_PERCENT_MAX);
           var pctLife = Math.min(num(document.getElementById("pwPercentLife")), PW_PERCENT_MAX);
           var pctDef = Math.min(num(document.getElementById("pwPercentDef")), PW_PERCENT_MAX);
           var percentVal = (attrTotals["生命"] * pctLife / 100 * COEF["生命"] +
             attrTotals["攻击"] * pctAtk / 100 * COEF["攻击"] +
-            attrTotals["防御"] * pctDef / 100 * COEF["防御"]) * 0.32;
-          totalEl.textContent = fmt(others + percentVal);
+            attrTotals["防御"] * pctDef / 100 * COEF["防御"]) * 0.1675193;
+          /* 忍者加成小计（估算）计入顶部合计，也进下面战力来源排序占比 */
+          subs.percent = percentVal;
+          others += percentVal;
+          totalEl.textContent = fmt(others);
           document.getElementById("pwSub-percent").textContent = fmt(percentVal);
           var pwWarn = document.getElementById("pwPercentWarn");
           if (pwWarn) pwWarn.hidden = !((pctAtk > 0 || pctLife > 0 || pctDef > 0) &&
             attrTotals["生命"] + attrTotals["攻击"] + attrTotals["防御"] === 0);
           /* 战力来源条：总条分段和每行条长都按占合计的比例画，
              跟右边写的百分比对得上；没填的段宽度为 0，完全不可见 */
+          /* 战力来源排各栏加忍者加成（估算），占比都按含忍者加成的合计算 */
           var channels = [];
           Object.keys(subs).forEach(function (key) { channels.push([key, subs[key]]); });
-          channels.push(["percent", percentVal]);
-          var grand = others + percentVal;
+          var grand = others;
           channels.forEach(function (c) {
             var key = c[0], val = c[1];
             var share = grand > 0 ? val / grand * 100 : 0;
@@ -5490,7 +5814,7 @@
             var valText = fmt(val);
             row.querySelector(".pw-row-val b").textContent = valText;
             row.querySelector(".pw-row-val small").textContent =
-              "占 " + share.toFixed(1) + "%";
+              "占 " + share.toFixed(1) + "%" + (key === "percent" ? " · 估算" : "");
             row.classList.toggle("is-zero", !(val > 0));
             row.setAttribute("aria-label", row.getAttribute("data-pw-name") +
               (val > 0 ? "加了 " + valText + " 战力，占合计 " + share.toFixed(1) +
@@ -5509,43 +5833,211 @@
             if (stackWrap && segEl) stackWrap.appendChild(segEl);
           });
           var emptyHint = document.getElementById("pwBreakdownEmpty");
-          if (emptyHint) emptyHint.hidden = others > 0 || percentVal > 0;
+          if (emptyHint) emptyHint.hidden = others > 0;
         }
         /* 战力填写自动保存：全部填写框存同一份、每次覆盖，不越存越大；
            退出重进恢复，全部清空时保存也同步清掉。
-           存的是这台设备浏览器自己的本地存储，换设备/清浏览器数据不会跟过去。 */
+           存的是这台设备浏览器自己的本地存储，换设备/清浏览器数据不会跟过去，
+           所以顶部明说存到这台设备，存不住时也明说、不再悄悄丢。
+           主存档之外再镜像一份备份：主存档没了/坏了/只剩几个数时，
+           从备份和以前的旧存档键把填过的数恢复回来，并写回主存档。
+           元素栏改名（元素→忍藏元素）和新增忍具元素都没改原有填写框 id、
+           也没改保存键，旧存档照常对得上；对不上的旧键也先留着、不冲掉。 */
         var PW_SAVE_KEY = "luaug-power-v1";
+        var PW_BACKUP_KEY = "luaug-power-v1-backup";
+        var pwSaveStatusEl = document.getElementById("pwSaveStatus");
+        var pwStorageOk = true;
+        var pwArchiveInDom = false;
+        var pwUserEdited = false;
+        var pwUnknownData = {};
+        function setPwSaveStatus(text, warn) {
+          if (!pwSaveStatusEl) return;
+          pwSaveStatusEl.textContent = text;
+          pwSaveStatusEl.classList.toggle("is-warn", !!warn);
+        }
         function pwInputs() {
           return Array.prototype.slice.call(document.querySelectorAll("#power .pw-input"));
         }
-        function savePower() {
+        function cleanPwData(obj) {
+          if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+          var out = {};
+          Object.keys(obj).forEach(function (key) {
+            var v = obj[key];
+            if (typeof v === "number" && isFinite(v)) v = String(v);
+            if (typeof v !== "string") return;
+            v = v.trim();
+            if (v !== "" && isFinite(Number(v))) out[key] = v;
+          });
+          return out;
+        }
+        function readPwKey(key) {
           try {
-            var data = {};
-            pwInputs().forEach(function (input) {
-              if (input.id && input.value !== "") data[input.id] = input.value;
-            });
-            if (Object.keys(data).length) {
-              window.localStorage.setItem(PW_SAVE_KEY, JSON.stringify(data));
-            } else {
-              window.localStorage.removeItem(PW_SAVE_KEY);
+            var raw = window.localStorage.getItem(key);
+            if (!raw) return null;
+            return cleanPwData(JSON.parse(raw));
+          } catch (e) {
+            if (e && e.name === "SecurityError") pwStorageOk = false;
+            return null;
+          }
+        }
+        function pwKeyCount(data) { return data ? Object.keys(data).length : 0; }
+        function readStoredPower() {
+          var main = readPwKey(PW_SAVE_KEY);
+          var richest = readPwKey(PW_BACKUP_KEY);
+          try {
+            for (var i = 0; i < window.localStorage.length; i++) {
+              var key = window.localStorage.key(i);
+              if (!key || key === PW_SAVE_KEY || key === PW_BACKUP_KEY) continue;
+              if (key.indexOf("luaug-power") !== 0) continue;
+              var cand = readPwKey(key);
+              if (pwKeyCount(cand) > pwKeyCount(richest)) richest = cand;
             }
-          } catch (e) { /* 本地存储不可用时不报错，填写和计算照常 */ }
+          } catch (e) { pwStorageOk = false; }
+          if (pwKeyCount(main) > 0) {
+            /* 主存档只剩几个数、备份里还有一整份：多半是恢复没成功时
+               被新填的几个数冲过，把备份里没被覆盖的数并回来 */
+            if (pwKeyCount(richest) > pwKeyCount(main) + 4) {
+              var merged = {};
+              Object.keys(richest).forEach(function (k) { merged[k] = richest[k]; });
+              Object.keys(main).forEach(function (k) { merged[k] = main[k]; });
+              return { data: merged, recovered: true };
+            }
+            return { data: main, recovered: false };
+          }
+          if (pwKeyCount(richest) > 0) return { data: richest, recovered: true };
+          return { data: null, recovered: false };
+        }
+        function savePower(explicitClear, explicitSave) {
+          var data = {};
+          Object.keys(pwUnknownData).forEach(function (k) { data[k] = pwUnknownData[k]; });
+          pwInputs().forEach(function (input) {
+            if (input.id && input.value !== "") data[input.id] = input.value;
+          });
+          /* 旧版元素总和还没被五系填写取代时，存档里留着它，退出重进不丢 */
+          if (legacyElemAtk > 0) data.pwElementAtk = String(legacyElemAtk);
+          if (legacyElemDef > 0) data.pwElementDef = String(legacyElemDef);
+          if (Object.keys(data).length) {
+            try {
+              var raw = JSON.stringify(data);
+              window.localStorage.setItem(PW_SAVE_KEY, raw);
+              window.localStorage.setItem(PW_BACKUP_KEY, raw);
+              /* 写完读回来核对：主存档和备份都真存上了才说已保存 */
+              if (window.localStorage.getItem(PW_SAVE_KEY) !== raw ||
+                  window.localStorage.getItem(PW_BACKUP_KEY) !== raw) {
+                throw new Error("save verify failed");
+              }
+              pwStorageOk = true;
+              pwArchiveInDom = true;
+              if (explicitSave) {
+                var now = new Date();
+                var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+                setPwSaveStatus("已保存到这台设备（主存档和备份都存好了）· " +
+                  pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" +
+                  pad(now.getSeconds()) + " · 换设备不会跟过去", false);
+              } else {
+                setPwSaveStatus("已自动保存到这台设备 · 换设备不会跟过去", false);
+              }
+              return true;
+            } catch (e) {
+              pwStorageOk = false;
+              setPwSaveStatus("这台设备现在存不住，刷新或重开会没，先别关这个页面", true);
+              return false;
+            }
+          } else if (explicitSave) {
+            /* 空着点保存不冲掉以前存的：没填数就明说这次没保存 */
+            setPwSaveStatus("现在还没填数，这次没保存，也没清掉以前存的", true);
+            return false;
+          } else if (explicitClear || (pwUserEdited && pwArchiveInDom)) {
+            pwUnknownData = {};
+            try {
+              window.localStorage.removeItem(PW_SAVE_KEY);
+              window.localStorage.removeItem(PW_BACKUP_KEY);
+              pwArchiveInDom = false;
+              setPwSaveStatus("已全部清空 · 填的数会自动保存到这台设备", false);
+              return true;
+            } catch (e) {
+              pwStorageOk = false;
+              setPwSaveStatus("这台设备现在存不住，刷新或重开会没，先别关这个页面", true);
+              return false;
+            }
+          }
+          /* 页面是空的又没点全部清空时什么都不删：
+             恢复没成功时随手填一个数，不能把旧存档整份冲掉 */
+          return false;
         }
         function restorePower() {
-          try {
-            var raw = window.localStorage.getItem(PW_SAVE_KEY);
-            if (!raw) return;
-            var data = JSON.parse(raw);
-            pwInputs().forEach(function (input) {
-              if (input.id && typeof data[input.id] === "string") input.value = data[input.id];
-            });
-            /* 以前存的忍者加成要是超过 1000，恢复时也压回 1000 并存回去 */
-            if (clampPercentInputs()) savePower();
-          } catch (e) { /* 存档读不出来就当没存过 */ }
+          var stored = readStoredPower();
+          if (!stored.data) {
+            pwArchiveInDom = true;
+            if (!pwStorageOk) {
+              setPwSaveStatus("这台设备现在存不住，刷新或重开会没，先别关这个页面", true);
+            }
+            return;
+          }
+          var data = stored.data;
+          var inputIds = {};
+          var filled = 0;
+          pwInputs().forEach(function (input) {
+            if (!input.id) return;
+            inputIds[input.id] = true;
+            if (typeof data[input.id] === "string") {
+              input.value = data[input.id];
+              filled++;
+            }
+          });
+          /* 存档里现在页面上没有的旧键先留着，下次保存原样带回去、不丢 */
+          var legacyKeys = { pwElementAtk: true, pwElementDef: true,
+            pwNinjaElemAtk: true, pwNinjaElemDef: true,
+            pwRencangElemAtk: true, pwRencangElemDef: true };
+          Object.keys(data).forEach(function (key) {
+            if (!inputIds[key] && !legacyKeys[key]) pwUnknownData[key] = data[key];
+          });
+          /* 旧版元素只填总和（或分填在忍具/忍藏卡里）：五系十框还没填时
+             先按旧总和算，用户填了五系就以五系为准（见 legacyElementPower） */
+          var elemFilled = PW_ELEM_IDS.some(function (id) {
+            var el = document.getElementById(id);
+            return el && el.value !== "";
+          });
+          if (!elemFilled) {
+            function legacyTotal(totalId, oldIds) {
+              var v = parseFloat(data[totalId]);
+              if (isFinite(v) && v > 0) return v;
+              var sum = 0;
+              oldIds.forEach(function (oldId) {
+                var ov = parseFloat(data[oldId]);
+                if (isFinite(ov) && ov > 0) sum += ov;
+              });
+              return sum;
+            }
+            legacyElemAtk = legacyTotal("pwElementAtk",
+              ["pwNinjaElemAtk", "pwRencangElemAtk"]);
+            legacyElemDef = legacyTotal("pwElementDef",
+              ["pwNinjaElemDef", "pwRencangElemDef"]);
+          }
+          pwArchiveInDom = filled > 0 || legacyElemAtk > 0 || legacyElemDef > 0;
+          /* 以前存的忍者加成要是超过 1000，恢复时也压回 1000；
+             从备份/旧键恢复的顺手写回主存档和备份，下次直接读主存档 */
+          var clamped = clampPercentInputs();
+          if (clamped || stored.recovered) savePower();
+          if (pwStorageOk) {
+            setPwSaveStatus(stored.recovered ?
+              "已把这台设备上次填的数恢复回来 · 修改会自动保存" :
+              "已恢复这台设备上次填的数 · 修改会自动保存", false);
+          }
         }
         var powerSection = document.getElementById("power");
-        powerSection.addEventListener("input", function (e) { clampPercentInput(e.target); render(); savePower(); });
-        powerSection.addEventListener("change", function (e) { clampPercentInput(e.target); render(); savePower(); });
+        function onPowerInput(e) {
+          pwUserEdited = true;
+          clampPercentInput(e.target);
+          /* 一填五系元素，旧版总和作废，不跟五系重复算 */
+          if (e.target && PW_ELEM_IDS.indexOf(e.target.id) !== -1 &&
+              e.target.value !== "") {
+            legacyElemAtk = 0; legacyElemDef = 0;
+          }
+          render(); savePower();
+        }
+        powerSection.addEventListener("input", onPowerInput);
+        powerSection.addEventListener("change", onPowerInput);
         /* 点战力来源的哪一行，就滚到下面那张卡片去填 */
         Array.prototype.slice.call(document.querySelectorAll("[data-pw-row]")).forEach(function (row) {
           row.addEventListener("click", function () {
@@ -5557,11 +6049,12 @@
           });
         });
         document.getElementById("pwSimpleClear").addEventListener("click", function () {
+          legacyElemAtk = 0; legacyElemDef = 0;
           Array.prototype.slice.call(document.querySelectorAll("#power .pw-input")).forEach(function (input) {
             input.value = "";
           });
           render();
-          savePower();
+          savePower(true);
         });
         restorePower();
         render();
@@ -6214,6 +6707,871 @@
 
         renderAll();
         syncTally();
+      })();
+    </script>
+    <script>
+var PW_OCR_SECTIONS = [
+  { key:'accessory', name:'饰品', aliases:['饰品'], fields:{'生命':'pwAccessoryLife','攻击':'pwAccessoryAtk','防御':'pwAccessoryDef','暴击':'pwAccessoryCrit','抗暴':'pwAccessoryAnticrit'} },
+  { key:'equip', name:'装备', aliases:['装备'], fields:{'生命':'pwEquipLife','攻击':'pwEquipAtk','防御':'pwEquipDef'} },
+  { key:'magatama', name:'勾玉', aliases:['勾玉','勾王'], fields:{'生命':'pwMagatamaLife','攻击':'pwMagatamaAtk','防御':'pwMagatamaDef'} },
+  { key:'scroll', name:'秘卷', aliases:['秘卷','秘券'], fields:{'生命':'pwScrollLife','攻击':'pwScrollAtk','防御':'pwScrollDef'} },
+  { key:'title', name:'称号', aliases:['称号'], fields:{'生命':'pwTitleLife','攻击':'pwTitleAtk','防御':'pwTitleDef'} },
+  { key:'artifact', name:'神器', aliases:['神器'], fields:{'生命':'pwArtifactLife','攻击':'pwArtifactAtk','防御':'pwArtifactDef'} },
+  { key:'ninja', name:'忍具', aliases:['忍具'], fields:{'生命':'pwNinjaLife','攻击':'pwNinjaAtk','防御':'pwNinjaDef','暴击':'pwNinjaCrit','抗暴':'pwNinjaAnticrit'} },
+  { key:'rencang', name:'忍藏', aliases:['忍藏','忍茂'], fields:{'生命':'pwRencangLife','攻击':'pwRencangAtk','防御':'pwRencangDef','暴击':'pwRencangCrit','抗暴':'pwRencangAnticrit'} },
+  { key:'element', name:'忍藏元素', aliases:['忍藏元素'], element:true, fields:{'水攻':'pwElemWaterAtk','水防':'pwElemWaterDef','火攻':'pwElemFireAtk','火防':'pwElemFireDef','土攻':'pwElemEarthAtk','土防':'pwElemEarthDef','雷攻':'pwElemThunderAtk','雷防':'pwElemThunderDef','风攻':'pwElemWindAtk','风防':'pwElemWindDef'} },
+  { key:'ninjaElement', name:'忍具元素', aliases:['忍具元素','妨具元素'], element:true, fields:{'水攻':'pwNinjaElemWaterAtk','水防':'pwNinjaElemWaterDef','火攻':'pwNinjaElemFireAtk','火防':'pwNinjaElemFireDef','土攻':'pwNinjaElemEarthAtk','土防':'pwNinjaElemEarthDef','雷攻':'pwNinjaElemThunderAtk','雷防':'pwNinjaElemThunderDef','风攻':'pwNinjaElemWindAtk','风防':'pwNinjaElemWindDef'} },
+  { key:'summon', name:'通灵', aliases:['通灵兽','通灵'], fields:{'生命':'pwSummonLife','攻击':'pwSummonAtk','防御':'pwSummonDef'} },
+  { key:'talent', name:'天赋', aliases:['天赋'], fields:{'生命':'pwTalentLife','攻击':'pwTalentAtk','防御':'pwTalentDef'} },
+  { key:'bond', name:'羁绊', aliases:['羁绊','羁拌'], fields:{'生命':'pwBondLife','攻击':'pwBondAtk','防御':'pwBondDef'} },
+  { key:'insight', name:'感悟', aliases:['感悟'], fields:{'生命':'pwInsightLife','攻击':'pwInsightAtk','防御':'pwInsightDef'} },
+  { key:'charm', name:'魅力', aliases:['魅力值','魅力'], fields:{'生命':'pwCharmLife','攻击':'pwCharmAtk','防御':'pwCharmDef'} },
+  { key:'percent', name:'忍者加成', aliases:['忍者加成','收集加成'], percent:true, fields:{'攻击%':'pwPercentAtk','生命%':'pwPercentLife','防御%':'pwPercentDef'} }
+];
+function pwOcrSectionByKey(key){ for(var i=0;i<PW_OCR_SECTIONS.length;i++) if(PW_OCR_SECTIONS[i].key===key) return PW_OCR_SECTIONS[i]; return null; }
+function pwOcrCleanText(t){
+  return String(t||'').replace(/\s+/g,'')
+    .replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);})
+    .replace(/％/g,'%').replace(/＋/g,'+').replace(/，/g,',').replace(/．/g,'.');
+}
+function pwOcrMergeWords(words){
+  var ws = words.filter(function(w){ return w && w.bbox && pwOcrCleanText(w.text); }).map(function(w){
+    var b=w.bbox; return { text:pwOcrCleanText(w.text), conf:(typeof w.confidence==='number'?w.confidence:(w.conf||0)),
+      x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1, cx:(b.x0+b.x1)/2, cy:(b.y0+b.y1)/2, h:Math.max(1,b.y1-b.y0) };
+  }).sort(function(a,b){ return a.cy-b.cy || a.x0-b.x0; });
+  var out=[];
+  ws.forEach(function(w){
+    var best=null,bestGap=1e9,bestPrepend=false;
+    out.forEach(function(t){
+      var overlap=Math.min(t.y1,w.y1)-Math.max(t.y0,w.y0);
+      if(overlap<0.35*Math.min(t.h,w.h)) return;
+      if(Math.max(t.h,w.h)/Math.min(t.h,w.h)>2.2) return;
+      if(/^[0-9,.%+]+$/.test(t.text)&&/^[0-9,.%+]+$/.test(w.text)) return;
+      var prepend=w.cx<=t.cx;
+      var gap=prepend?t.x0-w.x1:w.x0-t.x1;
+      if(gap>=-2.5*Math.max(t.h,w.h) && gap<=0.95*Math.max(t.h,w.h) && Math.abs(gap)<bestGap){best=t;bestGap=Math.abs(gap);bestPrepend=prepend;}
+    });
+    if(best){
+      var totalLen=best.text.length+w.text.length;
+      best.conf=(best.conf*best.text.length+w.conf*w.text.length)/Math.max(1,totalLen);
+      best.text=bestPrepend?w.text+best.text:best.text+w.text;
+      best.x0=Math.min(best.x0,w.x0); best.x1=Math.max(best.x1,w.x1); best.y0=Math.min(best.y0,w.y0); best.y1=Math.max(best.y1,w.y1);
+      best.cx=(best.x0+best.x1)/2; best.cy=(best.y0+best.y1)/2; best.h=Math.max(1,best.y1-best.y0);
+    } else out.push({text:w.text,conf:w.conf,x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,cx:w.cx,cy:w.cy,h:w.h});
+  });
+  if(out.length<ws.length && ws.length>1){
+    // 再合并一轮：拆开的字先拼好后，还能跟后面的词拼（如妨+具+元素）
+    var again=pwOcrMergeWords(out.map(function(t){return {text:t.text,confidence:t.conf,bbox:{x0:t.x0,y0:t.y0,x1:t.x1,y1:t.y1}};}));
+    if(again.length<out.length) return again;
+  }
+  return out;
+}
+var PW_OCR_ATTR_PATTERNS=[
+  {re:/(水|火|土|雷|风)(?:属性|元素|系)?(攻击|防御|抗性|抵抗|攻|防)/, elem:true},
+  {re:/(生命值|生命|血量)/, attr:'生命'},
+  {re:/(攻击力|攻击)/, attr:'攻击'},
+  {re:/(防御力|防御|防向)/, attr:'防御', fuzzy:/防向/},
+  {re:/(暴击值|暴击|术击)/, attr:'暴击', fuzzy:/术击/},
+  {re:/(抗暴值|抗暴|抗景|抗腑)/, attr:'抗暴', fuzzy:/抗景|抗腑/},
+  {re:/(抗魔)/, attr:'抗魔'}
+];
+function pwOcrFindAttr(text){
+  var found=[];
+  PW_OCR_ATTR_PATTERNS.forEach(function(p){
+    var m=text.match(p.re); if(!m) return;
+    var attr;
+    if(p.elem){ var kind=(m[2]==='攻击'||m[2]==='攻')?'攻':'防'; attr=m[1]+kind; }
+    else attr=p.attr;
+    found.push({attr:attr, index:m.index, len:m[0].length, fuzzy:!!(p.fuzzy&&p.fuzzy.test(text)), elem:!!p.elem});
+  });
+  found.sort(function(a,b){return a.index-b.index;});
+  // 去掉被元素属性包含的攻击/防御（如水属性攻击里的攻击）
+  return found.filter(function(f,i){
+    return !found.some(function(g,j){ return j!==i && g.elem && f.index>=g.index && f.index<g.index+g.len; });
+  });
+}
+function pwOcrParseNumberToken(text){
+  var t=text.replace(/([0-9])[OoQ](?=[0-9])/g,'$10').replace(/([0-9])[lI|](?=[0-9])/g,'$11');
+  var m=t.match(/\+?([0-9][0-9,]*(?:\.[0-9]+)?)\s*(%|万|亿)?/);
+  if(!m) return null;
+  var raw=m[1], suffix=m[2]||'';
+  var value=parseFloat(raw.replace(/,/g,''));
+  if(!isFinite(value)) return null;
+  if(suffix==='万') value*=10000; else if(suffix==='亿') value*=100000000;
+  return { value:value, raw:raw, percent:suffix==='%', suffix:suffix, index:m.index, len:m[0].length,
+    decimal:/\.[0-9]*[1-9]/.test(raw), comma:raw.indexOf(',')>=0 };
+}
+function pwOcrSectionOfToken(text){
+  var cn=text.replace(/[^一-鿿]/g,'');
+  if(!cn || cn.length>10) return null;
+  var best=null;
+  PW_OCR_SECTIONS.forEach(function(sec){
+    sec.aliases.forEach(function(alias){
+      var idx=cn.indexOf(alias); if(idx<0) return;
+      var before=cn.slice(0,idx), after=cn.slice(idx+alias.length);
+      var ok=false, fuzzy=(alias!==sec.name && sec.aliases[0]!==alias);
+      if(before==='' && /^(详情|总加成|加成|属性|战力|收集|元素攻防|攻防)?$/.test(after)) ok=true;
+      if(after==='' && /^(总|我的|当前)?$/.test(before)) ok=true;
+      if(ok && (!best || alias.length>best.alias.length)) best={section:sec, alias:alias, fuzzy:fuzzy};
+    });
+  });
+  if(!best){
+    // 标题两个字被读反顺序（如具忍详情）也认，算不确定
+    PW_OCR_SECTIONS.forEach(function(sec){
+      if(best) return;
+      var alias=sec.aliases[0];
+      if(alias.length===2 && cn.length<=6 && cn.indexOf(alias[0])>=0 && cn.indexOf(alias[1])>=0 &&
+         Math.abs(cn.indexOf(alias[0])-cn.indexOf(alias[1]))===1)
+        best={section:sec,alias:alias,fuzzy:true};
+    });
+  }
+  if(!best && cn==='卷') best={section:pwOcrSectionByKey('scroll'), alias:'卷', fuzzy:true};
+  return best;
+}
+function pwOcrParse(words, imgW, imgH, targetKey){
+  var tokens=pwOcrMergeWords(words);
+  var u=Math.max(1,imgW/1000);
+  var sections=[], labels=[], numbers=[], skipped={subtotal:0,lowConf:0,unmatched:0,antimagic:0};
+  var subtotalMarks=tokens.filter(function(t){return /小计|合计/.test(t.text);});
+  tokens.forEach(function(tok){
+    var sec=pwOcrSectionOfToken(tok.text);
+    if(sec) sections.push({key:sec.section.key, name:sec.section.name, fuzzy:sec.fuzzy, alias:sec.alias, tok:tok});
+    var attrs=pwOcrFindAttr(tok.text);
+    var num=pwOcrParseNumberToken(tok.text);
+    var hasLatin=/[A-Za-z]/.test(tok.text.replace(/[OoQlI]/g,''));
+    var isSubtitle=/总加成/.test(tok.text) && attrs.length>=2;
+    var isNote=tok.text.replace(/[^一-鿿]/g,'').length>14;
+    if(attrs.length===1 && !isSubtitle && !isNote){
+      var a=attrs[0];
+      if(a.attr==='抗魔'){ if(num) skipped.antimagic++; }
+      else labels.push({attr:a.attr, elem:a.elem, fuzzy:a.fuzzy, tok:tok,
+        percent:/%|百分比/.test(tok.text), used:false});
+    }
+    if(num && !isNote && !hasLatin){
+      // 纯小计/合计/战力数字不填
+      if(/小计|合计|总战力|战力估算/.test(tok.text) && attrs.length===0){ skipped.subtotal++; return; }
+      if(attrs.length===0 && subtotalMarks.some(function(mk){return tok.cy>=mk.cy-12*u && tok.cy-mk.cy<=75*u && tok.x1>=mk.x0-170*u && tok.x0<=mk.x1+60*u;})){ skipped.subtotal++; return; }
+      if(attrs.length>=2){ skipped.unmatched++; return; }
+      if(num.decimal && !num.percent && attrs.length===0 && num.value>1000){ skipped.subtotal++; return; }
+      numbers.push({value:num.value, raw:num.raw, percent:num.percent, decimal:num.decimal,
+        comma:num.comma, suffix:num.suffix, tok:tok, conf:tok.conf, used:false, sameTokenAttr:attrs.length===1?attrs[0].attr:null});
+    }
+  });
+  // 标签与数字配对
+  var pairs=[];
+  numbers.forEach(function(num,ni){
+    labels.forEach(function(lab,li){
+      var score=null;
+      if(num.tok===lab.tok) score=0;
+      else{
+        var dy=num.tok.cy-lab.tok.cy, dx=num.tok.cx-lab.tok.cx;
+        var gap=num.tok.x0-lab.tok.x1;
+        if(Math.abs(dy)<=0.95*lab.tok.h && gap>=-25*u && gap<=700*u)
+          score=Math.abs(dy)/u*1.6 + Math.max(0,gap)/u*0.35;
+        else if(dy>0.45*lab.tok.h && dy<=72*u && lab.tok.x0<=num.tok.cx+25*u && num.tok.cx>=lab.tok.x0-70*u && num.tok.cx<=lab.tok.x1+390*u)
+          score=dy/u*2 + Math.abs(dx)/u*0.35;
+      }
+      if(score!==null) pairs.push({ni:ni,li:li,score:score});
+    });
+  });
+  pairs.sort(function(a,b){return a.score-b.score;});
+  var rows=[];
+  pairs.forEach(function(p){
+    var num=numbers[p.ni], lab=labels[p.li];
+    if(num.used||lab.used) return;
+    // 同一数字的第二候选是否接近（属性不同则不确定）
+    var alt=pairs.filter(function(q){return q.ni===p.ni&&q.li!==p.li&&labels[q.li].attr!==lab.attr;})
+      .sort(function(a,b){return a.score-b.score;})[0];
+    var ambiguous=!!(alt && alt.score < p.score*1.18+5 && p.score>0);
+    num.used=true; lab.used=true;
+    rows.push(makeRow(num,lab,p.score,ambiguous));
+  });
+  function sectionFor(tok, attr, isPercent){
+    if(targetKey){
+      var t=pwOcrSectionByKey(targetKey);
+      if(t){
+        if(t.key==='ninja' && /^[水火土雷风][攻防]$/.test(attr)) return {key:'ninjaElement',certain:true};
+        if(t.key==='rencang' && /^[水火土雷风][攻防]$/.test(attr)) return {key:'element',certain:true};
+        if((t.key==='ninjaElement'||t.key==='element') && !/^[水火土雷风][攻防]$/.test(attr))
+          return {key:t.key==='ninjaElement'?'ninja':'rencang',certain:true};
+        return {key:t.key,certain:true};
+      }
+    }
+    if(isPercent) return {key:'percent',certain:true};
+    var cands=sections.map(function(s){
+      var dy=tok.cy-s.tok.cy;
+      if(dy<-12*u) return null;
+      var score=dy/u*1.4 + Math.max(0,tok.cx-s.tok.x1)/u*0.65 + (s.tok.x0>tok.cx+40*u?520:0) + (s.fuzzy?25:0);
+      return {key:s.key,score:score,dy:dy,fuzzy:s.fuzzy,aliasLen:(s.alias||'').length};
+    }).filter(Boolean).sort(function(a,b){return a.score-b.score;});
+    if(!cands.length) return {key:'',certain:false};
+    var best=cands[0];
+    if(/^[水火土雷风][攻防]$/.test(attr)){
+      if(best.key==='ninja') best.key='ninjaElement';
+      else if(best.key==='rencang') best.key='element';
+    } else if(/^(生命|攻击|防御|暴击|抗暴)$/.test(attr)){
+      if(best.key==='ninjaElement') best.key='ninja';
+      else if(best.key==='element') best.key='rencang';
+    }
+    var second=cands.filter(function(c){return c.key!==best.key;})[0];
+    var dyLimit=/^[水火土雷风][攻防]$/.test(attr)?0.95*imgH:0.19*imgW;
+    var certain=!(second && second.score<best.score*1.18+18) && best.dy<=dyLimit && (!best.fuzzy || best.aliasLen>=3);
+    return {key:best.key,certain:certain};
+  }
+  function makeRow(num,lab,score,ambiguous){
+    var attr=lab.attr;
+    var isPercent=lab.percent||num.percent;
+    if(isPercent && /^(生命|攻击|防御)$/.test(attr)) attr=attr+'%';
+    var sec=sectionFor(num.tok,attr,isPercent);
+    var notes=[];
+    if(ambiguous) notes.push('位置容易混');
+    if(lab.fuzzy) notes.push('标签没看清');
+    if(!sec.key) notes.push('没认出是哪一栏，选一下');
+    else if(!sec.certain && !targetKey) notes.push('栏位不确定');
+    if(num.suffix==='万'||num.suffix==='亿') notes.push('带'+num.suffix+'字，核对位数');
+    var plausible=true;
+    if(/%$/.test(attr)){ if(num.value<0||num.value>1000) plausible=false; }
+    else if(/^[水火土雷风][攻防]$/.test(attr)){ if(num.value<0||num.value>100000||num.decimal) plausible=false; }
+    else if(num.value<0||num.value>20000000||num.decimal) plausible=false;
+    if(!plausible) notes.push('这个数不像这一栏的');
+    var conf=Math.round(num.conf);
+    var selected=plausible && !!sec.key && sec.certain && !ambiguous && !lab.fuzzy && conf>=68 && !num.suffix;
+    return { sectionKey:sec.key, attr:attr, value:num.value, conf:conf, selected:selected,
+      notes:notes, x:num.tok.cx, y:num.tok.cy, inferred:false, secCertain:sec.certain };
+  }
+  // 没对上标签的数字：所在栏只缺一个没标签的字段时推测（不默认选中）
+  var unassigned=numbers.filter(function(n){return !n.used;});
+  unassigned.forEach(function(num){
+    if(num.conf<50||num.decimal||num.percent) { if(num.conf<50) skipped.lowConf++; else skipped.unmatched++; return; }
+    var sec=sectionFor(num.tok,'生命',false);
+    if(!sec.key){ skipped.unmatched++; return; }
+    var secObj=pwOcrSectionByKey(sec.key);
+    if(!secObj||secObj.percent){ skipped.unmatched++; return; }
+    var labeledAttrs={};
+    labels.forEach(function(l){
+      var ls=sectionFor(l.tok,l.attr,l.percent);
+      if(ls.key===sec.key) labeledAttrs[l.attr]=true;
+    });
+    var missing=Object.keys(secObj.fields).filter(function(a){return !labeledAttrs[a];});
+    var already=rows.some(function(r){return r.sectionKey===sec.key&&missing.indexOf(r.attr)>=0;});
+    if(missing.length===1 && !already){
+      num.used=true;
+      rows.push({sectionKey:sec.key,attr:missing[0],value:num.value,conf:Math.round(num.conf),
+        selected:false,notes:['标签没认出，推测是这一项'],x:num.tok.cx,y:num.tok.cy,inferred:true});
+    } else skipped.unmatched++;
+  });
+  // 标签在、数字没识别到：可能是0，不默认选中
+  labels.forEach(function(lab){
+    if(lab.used) return;
+    var attr=lab.attr; if(lab.percent&&/^(生命|攻击|防御)$/.test(attr)) attr+='%';
+    var sec=sectionFor(lab.tok,attr,lab.percent);
+    if(!sec.key) return;
+    var secObj=pwOcrSectionByKey(sec.key);
+    if(!secObj||!secObj.fields[attr]) return;
+    var siblings=rows.filter(function(r){return r.sectionKey===sec.key;}).length;
+    if(siblings<2) return;
+    if(rows.some(function(r){return r.sectionKey===sec.key&&r.attr===attr;})) return;
+    rows.push({sectionKey:sec.key,attr:attr,value:0,conf:0,selected:false,
+      notes:['没识别到数字，可能是0'],x:lab.tok.cx,y:lab.tok.cy,inferred:true,zeroGuess:true});
+  });
+  // 过滤掉栏位里没有这个属性的行（如装备暴击，多半认错栏）
+  rows=rows.filter(function(r){
+    if(!r.sectionKey) return true;
+    var s=pwOcrSectionByKey(r.sectionKey);
+    if(s&&s.fields[r.attr]) return true;
+    skipped.unmatched++; return false;
+  });
+  rows.sort(function(a,b){return a.y-b.y||a.x-b.x;});
+  // 未知栏位按位置分组，选一次同组一起改
+  var cluster=0,lastY=-1e9;
+  rows.forEach(function(r){
+    if(!r.sectionKey || r.secCertain===false){
+      if(r.y-lastY>0.15*imgH) cluster++;
+      r.cluster=cluster; lastY=r.y;
+    } else lastY=r.y;
+  });
+  return {rows:rows,skipped:skipped,sectionsFound:sections.map(function(s){return s.name;})};
+}
+
+
+      /* ===== 战力页最底下：上传截图自动识别填数 =====
+         免费的 Tesseract OCR 在本机浏览器里识别，图片不上传、不走付费接口；
+         第一次用要下载识别引擎和中文包（之后浏览器会缓存）。
+         每张图识别两遍（放大增强一遍、原图一遍）互相核对，
+         识别完先列核对清单：把握高的默认选中，不确定的默认不选，
+         用户核对、改栏位、改数字后点确认，才填进对应栏并自动保存。 */
+      (function () {
+        var box = document.getElementById("pwOcrBox");
+        if (!box) return;
+        var fileInput = document.getElementById("pwOcrFile");
+        var targetSel = document.getElementById("pwOcrTarget");
+        var statusEl = document.getElementById("pwOcrStatus");
+        var progressEl = document.getElementById("pwOcrProgress");
+        var progressBar = progressEl.querySelector("i");
+        var thumbsEl = document.getElementById("pwOcrThumbs");
+        var reviewEl = document.getElementById("pwOcrReview");
+        var reviewSub = document.getElementById("pwOcrReviewSub");
+        var rowsEl = document.getElementById("pwOcrRows");
+        var confirmBtn = document.getElementById("pwOcrConfirm");
+        var doneActions = document.getElementById("pwOcrDoneActions");
+        var busy = false, cancelFlag = false, worker = null, workerPromise = null;
+        var rows = [], undoSnapshot = null, filledIds = [], applyingOcr = false;
+        var thumbUrls = [];
+
+        function setStatus(text, warn) {
+          statusEl.textContent = text || "";
+          statusEl.classList.toggle("is-warn", !!warn);
+        }
+        function setProgress(frac) {
+          if (frac === null) { progressEl.hidden = true; progressBar.style.width = "0"; return; }
+          progressEl.hidden = false;
+          progressBar.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + "%";
+        }
+        function fmtVal(v, attr) {
+          if (/%$/.test(attr)) return String(Math.round(v * 10) / 10);
+          return String(Math.round(v));
+        }
+        function fmtShow(v) {
+          return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 }).format(v);
+        }
+
+        /* ---- 懒加载免费 OCR 引擎，几个 CDN 轮流试 ---- */
+        var SCRIPT_URLS = [
+          "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",
+          "https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js",
+          "https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js"
+        ];
+        function loadScript(url) {
+          return new Promise(function (resolve, reject) {
+            var s = document.createElement("script");
+            var timer = setTimeout(function () { s.remove(); reject(new Error("timeout")); }, 30000);
+            s.src = url;
+            s.onload = function () { clearTimeout(timer); resolve(); };
+            s.onerror = function () { clearTimeout(timer); s.remove(); reject(new Error("load")); };
+            document.head.appendChild(s);
+          });
+        }
+        function loadEngine() {
+          if (window.Tesseract) return Promise.resolve();
+          var chain = Promise.reject(new Error("start"));
+          SCRIPT_URLS.forEach(function (url) {
+            chain = chain.catch(function () { return loadScript(url); });
+          });
+          return chain.then(function () {
+            if (!window.Tesseract) throw new Error("no engine");
+          });
+        }
+        var progressCb = null;
+        function getWorker() {
+          if (worker) return Promise.resolve(worker);
+          if (workerPromise) return workerPromise;
+          workerPromise = loadEngine().then(function () {
+            return window.Tesseract.createWorker(["chi_sim", "eng"], 1, {
+              logger: function (m) {
+                if (progressCb && m && m.status === "recognizing text")
+                  progressCb(m.progress || 0);
+              }
+            });
+          }).then(function (w) {
+            worker = w;
+            return w.setParameters({
+              tessedit_pageseg_mode: "11",
+              preserve_interword_spaces: "1"
+            }).then(function () { return w; });
+          }).catch(function (e) {
+            workerPromise = null; worker = null;
+            throw e;
+          });
+          return workerPromise;
+        }
+        function dropWorker() {
+          if (worker) { try { worker.terminate(); } catch (e) {} }
+          worker = null; workerPromise = null;
+        }
+
+        /* ---- 图片预处理：灰度、对比拉伸，深色截图反色 ---- */
+        function loadBitmap(file) {
+          if (window.createImageBitmap) {
+            return createImageBitmap(file).catch(function () { return loadViaImg(file); });
+          }
+          return loadViaImg(file);
+        }
+        function loadViaImg(file) {
+          return new Promise(function (resolve, reject) {
+            var url = URL.createObjectURL(file);
+            var img = new Image();
+            img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+            img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+            img.src = url;
+          });
+        }
+        function preprocess(bitmap, mode) {
+          var w = bitmap.width, h = bitmap.height;
+          var scale;
+          if (mode === "big") {
+            scale = Math.max(1, Math.min(2.2, 2400 / w));
+            if (w > 2600) scale = 2600 / w;
+          } else {
+            scale = Math.min(1, 2400 / w);
+          }
+          scale = Math.min(scale, Math.sqrt(8000000 / (w * h)), 6000 / h);
+          if (!(scale > 0)) scale = 1;
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var canvas = document.createElement("canvas");
+          canvas.width = cw; canvas.height = ch;
+          var ctx = canvas.getContext("2d", { willReadFrequently: true });
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(bitmap, 0, 0, cw, ch);
+          var img = ctx.getImageData(0, 0, cw, ch);
+          var d = img.data, n = cw * ch;
+          var gray = new Uint8ClampedArray(n);
+          var hist = new Array(256).fill(0), sum = 0;
+          for (var i = 0; i < n; i++) {
+            var g = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
+            gray[i] = g; hist[g]++; sum += g;
+          }
+          var dark = sum / n < 128;
+          var lo = 0, hi = 255, acc = 0;
+          for (var a = 0; a < 256; a++) { acc += hist[a]; if (acc >= n * 0.01) { lo = a; break; } }
+          acc = 0;
+          for (var b = 255; b >= 0; b--) { acc += hist[b]; if (acc >= n * 0.01) { hi = b; break; } }
+          if (hi <= lo) { lo = 0; hi = 255; }
+          for (var j = 0; j < n; j++) {
+            var v = gray[j], out;
+            if (mode === "orig" && dark) {
+              out = v < 115 ? 255 : 0;
+            } else {
+              out = Math.max(0, Math.min(255, Math.round((v - lo) * 255 / (hi - lo))));
+              if (dark) out = 255 - out;
+            }
+            d[j * 4] = out; d[j * 4 + 1] = out; d[j * 4 + 2] = out; d[j * 4 + 3] = 255;
+          }
+          ctx.putImageData(img, 0, 0);
+          return { canvas: canvas, width: cw, height: ch };
+        }
+        function wordsOf(data) {
+          var words = [];
+          (data.blocks || []).forEach(function (bl) {
+            (bl.paragraphs || []).forEach(function (p) {
+              (p.lines || []).forEach(function (l) {
+                (l.words || []).forEach(function (w) {
+                  words.push({ text: w.text, confidence: w.confidence, bbox: w.bbox });
+                });
+              });
+            });
+          });
+          return words;
+        }
+
+        /* ---- 两遍识别结果合并：对得上的互相印证，对不上的标不确定 ---- */
+        function mergePasses(listA, listB, targetKey) {
+          var usedB = {}, merged = [];
+          function compat(a, b) {
+            if (a.attr !== b.attr) return false;
+            if (Math.abs(a.normY - b.normY) > 0.09) return false;
+            if (a.sectionKey && b.sectionKey && a.sectionKey !== b.sectionKey &&
+                a.secCertain && b.secCertain) return false;
+            return true;
+          }
+          listA.forEach(function (a) {
+            var best = -1, bestScore = 1e9;
+            listB.forEach(function (b, bi) {
+              if (usedB[bi] || !compat(a, b)) return;
+              var score = Math.abs(a.normY - b.normY) * 10 +
+                (a.value === b.value ? 0 : 2) +
+                (a.sectionKey && a.sectionKey === b.sectionKey ? 0 : 0.5);
+              if (score < bestScore) { bestScore = score; best = bi; }
+            });
+            if (best < 0) { merged.push(a); return; }
+            usedB[best] = true;
+            var b = listB[best];
+            if (a.zeroGuess && !b.zeroGuess) { merged.push(b); return; }
+            if (b.zeroGuess && !a.zeroGuess) { merged.push(a); return; }
+            var pick = (b.secCertain && !a.secCertain) ? b : a;
+            var other = pick === a ? b : a;
+            var row = {
+              sectionKey: pick.sectionKey || other.sectionKey,
+              attr: a.attr, value: pick.value,
+              conf: Math.max(a.conf, b.conf),
+              secCertain: !!(a.secCertain || b.secCertain),
+              notes: [], normY: a.normY, normX: a.normX,
+              zeroGuess: !!(a.zeroGuess && b.zeroGuess),
+              inferred: !!(a.inferred && b.inferred)
+            };
+            var seen = {};
+            a.notes.concat(b.notes).forEach(function (t) {
+              if (seen[t]) return; seen[t] = true;
+              if (row.secCertain && t === "栏位不确定") return;
+              if (row.sectionKey && t === "没认出是哪一栏，选一下") return;
+              row.notes.push(t);
+            });
+            if (a.value !== b.value) {
+              row.selected = false;
+              row.notes.push("两次识别不一致（" + fmtShow(a.value) + " / " + fmtShow(b.value) + "），核对");
+            } else {
+              row.selected = !!row.sectionKey && (row.secCertain || !!targetKey) &&
+                (a.selected || b.selected || (a.conf >= 68 && b.conf >= 68)) && !row.zeroGuess;
+              if (row.inferred) row.selected = false;
+            }
+            merged.push(row);
+          });
+          listB.forEach(function (b, bi) { if (!usedB[bi]) merged.push(b); });
+          // 同栏同项已经有真数字的，丢掉猜0的行
+          merged = merged.filter(function (r) {
+            if (!r.zeroGuess) return true;
+            return !merged.some(function (o) {
+              return o !== r && !o.zeroGuess && o.attr === r.attr &&
+                o.sectionKey && o.sectionKey === r.sectionKey;
+            });
+          });
+          merged.sort(function (x, y) { return x.normY - y.normY || x.normX - y.normX; });
+          return merged;
+        }
+        function assignClusters(list) {
+          var cluster = 0, lastY = -1e9, lastImg = -1;
+          list.forEach(function (r) {
+            r.cluster = null;
+            if (!r.sectionKey || r.secCertain === false) {
+              if (r.imgIndex !== lastImg || r.normY - lastY > 0.15) cluster++;
+              r.cluster = r.imgIndex + ":" + cluster;
+              lastY = r.normY; lastImg = r.imgIndex;
+            } else { lastY = r.normY; lastImg = r.imgIndex; }
+          });
+        }
+
+        function recognizeFiles(files) {
+          if (busy || !files.length) return;
+          busy = true; cancelFlag = false;
+          box.setAttribute("aria-disabled", "true");
+          reviewEl.hidden = true; doneActions.hidden = true;
+          rows = [];
+          thumbUrls.forEach(function (u) { URL.revokeObjectURL(u); });
+          thumbUrls = []; thumbsEl.innerHTML = "";
+          files.forEach(function (f) {
+            var url = URL.createObjectURL(f); thumbUrls.push(url);
+            var im = document.createElement("img");
+            im.src = url; im.alt = f.name || "截图";
+            thumbsEl.appendChild(im);
+          });
+          var targetKey = targetSel.value;
+          var skippedTotal = 0, failed = 0;
+          setStatus("正在准备识别…第一次用要下载免费识别包，稍等一下");
+          setProgress(0.02);
+          var chain = Promise.resolve();
+          files.forEach(function (file, fi) {
+            chain = chain.then(function () {
+              if (cancelFlag) return null;
+              return loadBitmap(file).then(function (bitmap) {
+                var passes = ["big", "orig"], results = [];
+                var pchain = Promise.resolve();
+                passes.forEach(function (mode, pi) {
+                  pchain = pchain.then(function () {
+                    if (cancelFlag) return null;
+                    setStatus("正在识别第 " + (fi + 1) + " / " + files.length +
+                      " 张（第 " + (pi + 1) + " 遍）…点上传框可以停止");
+                    return getWorker().then(function (w) {
+                      var pre = preprocess(bitmap, mode);
+                      progressCb = function (p) {
+                        setProgress((fi + (pi + p) / 2) / files.length);
+                      };
+                      return w.recognize(pre.canvas, {}, { text: true, blocks: true })
+                        .then(function (ret) {
+                          progressCb = null;
+                          var parsed = pwOcrParse(wordsOf(ret.data), pre.width, pre.height, targetKey);
+                          skippedTotal += parsed.skipped.unmatched + parsed.skipped.lowConf;
+                          parsed.rows.forEach(function (r) {
+                            r.normY = r.y / pre.height; r.normX = r.x / pre.width;
+                          });
+                          results.push(parsed.rows);
+                        });
+                    });
+                  });
+                });
+                return pchain.then(function () {
+                  if (bitmap.close) bitmap.close();
+                  if (cancelFlag || results.length < 2) return;
+                  var merged = mergePasses(results[0], results[1], targetKey);
+                  merged.forEach(function (r) {
+                    r.imgIndex = fi; r.sourceName = file.name || "";
+                    r.sure = !!r.selected;
+                  });
+                  rows = rows.concat(merged);
+                });
+              }).catch(function () { failed++; });
+            });
+          });
+          chain.then(function () {
+            busy = false;
+            box.removeAttribute("aria-disabled");
+            setProgress(null);
+            if (cancelFlag) { setStatus("已停止识别。"); dropWorker(); return; }
+            // 多张图里完全一样的项只留一份
+            var seen = {};
+            rows = rows.filter(function (r) {
+              if (!r.sectionKey) return true;
+              var k = r.sectionKey + "|" + r.attr + "|" + r.value;
+              if (seen[k]) return false;
+              seen[k] = true; return true;
+            });
+            assignClusters(rows);
+            if (!rows.length) {
+              setStatus(failed && failed === files.length
+                ? "识别没跑起来，多半是网络下载不了识别包。联网后再试，手动填不受影响。"
+                : "没认出能填的数。换一张清楚点的截图，或者先在上面选好「填到哪一栏」再上传。", true);
+              return;
+            }
+            setStatus("");
+            renderReview(skippedTotal);
+            reviewEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          }).catch(function () {
+            busy = false;
+            box.removeAttribute("aria-disabled");
+            setProgress(null);
+            dropWorker();
+            setStatus("识别没跑起来，多半是网络下载不了识别包。联网后再试，手动填不受影响。", true);
+          });
+        }
+
+        /* ---- 核对清单 ---- */
+        function sectionOptionsFor(attr) {
+          return PW_OCR_SECTIONS.filter(function (s) { return !!s.fields[attr]; });
+        }
+        function existingValue(row) {
+          var sec = pwOcrSectionByKey(row.sectionKey);
+          if (!sec || !sec.fields[row.attr]) return null;
+          var input = document.getElementById(sec.fields[row.attr]);
+          if (!input || input.value === "") return null;
+          var v = parseFloat(input.value);
+          return isFinite(v) ? v : null;
+        }
+        function renderReview(skippedTotal) {
+          reviewEl.hidden = false;
+          rowsEl.innerHTML = "";
+          var multi = rows.some(function (r) { return r.imgIndex > 0; });
+          rows.forEach(function (row, idx) {
+            var div = document.createElement("div");
+            div.className = "pw-ocr-row" + (row.selected ? "" : " is-off") +
+              (row.sure ? "" : " is-uncertain");
+            var toggle = document.createElement("button");
+            toggle.type = "button"; toggle.className = "pw-ocr-toggle";
+            toggle.textContent = row.selected ? "✓" : "○";
+            toggle.setAttribute("aria-pressed", row.selected ? "true" : "false");
+            toggle.setAttribute("aria-label", (row.selected ? "不填" : "填") + row.attr);
+            toggle.addEventListener("click", function () {
+              row.selected = !row.selected;
+              div.classList.toggle("is-off", !row.selected);
+              toggle.textContent = row.selected ? "✓" : "○";
+              toggle.setAttribute("aria-pressed", row.selected ? "true" : "false");
+              updateConfirm();
+            });
+            var main = document.createElement("div");
+            main.className = "pw-ocr-row-main";
+            var sel = document.createElement("select");
+            sel.setAttribute("aria-label", row.attr + "填到哪一栏");
+            if (!row.sectionKey) {
+              var ph = document.createElement("option");
+              ph.value = ""; ph.textContent = "选栏位";
+              sel.appendChild(ph);
+            }
+            sectionOptionsFor(row.attr).forEach(function (s) {
+              var op = document.createElement("option");
+              op.value = s.key; op.textContent = s.name;
+              if (s.key === row.sectionKey) op.selected = true;
+              sel.appendChild(op);
+            });
+            sel.value = row.sectionKey || "";
+            row._sel = sel;
+            sel.addEventListener("change", function () {
+              var oldKey = row.sectionKey;
+              row.sectionKey = sel.value;
+              row.secCertain = true;
+              if (row.cluster) {
+                rows.forEach(function (o) {
+                  if (o !== row && o.cluster === row.cluster &&
+                      (o.sectionKey === oldKey || !o.sectionKey)) {
+                    // 同组一起改，但那一栏没有这个属性的就不动
+                    var sec = pwOcrSectionByKey(sel.value);
+                    var mapped = sel.value;
+                    if (sec && !sec.fields[o.attr]) {
+                      if (sel.value === "ninja" && /^[水火土雷风][攻防]$/.test(o.attr)) mapped = "ninjaElement";
+                      else if (sel.value === "rencang" && /^[水火土雷风][攻防]$/.test(o.attr)) mapped = "element";
+                      else if (sel.value === "ninjaElement" && !/^[水火土雷风][攻防]$/.test(o.attr)) mapped = "ninja";
+                      else if (sel.value === "element" && !/^[水火土雷风][攻防]$/.test(o.attr)) mapped = "rencang";
+                      else return;
+                    }
+                    o.sectionKey = mapped; o.secCertain = true;
+                    if (o._sel) o._sel.value = mapped;
+                    if (o._note) o._note.textContent = noteText(o, multi);
+                  }
+                });
+              }
+              if (row._note) row._note.textContent = noteText(row, multi);
+              updateConfirm();
+            });
+            var attrSpan = document.createElement("span");
+            attrSpan.className = "pw-ocr-attr"; attrSpan.textContent = row.attr;
+            var badge = document.createElement("span");
+            badge.className = "pw-ocr-badge" + (row.sure ? "" : " is-uncertain");
+            badge.textContent = row.sure ? "把握高" : "不确定";
+            main.appendChild(sel); main.appendChild(attrSpan); main.appendChild(badge);
+            var val = document.createElement("input");
+            val.type = "number"; val.className = "pw-ocr-value";
+            val.min = "0"; val.step = "any"; val.inputMode = "decimal";
+            val.value = fmtVal(row.value, row.attr);
+            val.setAttribute("aria-label", row.attr + "识别到的数，可以改");
+            row._val = val;
+            val.addEventListener("input", function () {
+              row.value = parseFloat(val.value);
+              updateConfirm();
+            });
+            var note = document.createElement("div");
+            note.className = "pw-ocr-row-note";
+            note.textContent = noteText(row, multi);
+            row._note = note;
+            div.appendChild(toggle); div.appendChild(main);
+            div.appendChild(val); div.appendChild(note);
+            row._div = div; row._toggle = toggle;
+            rowsEl.appendChild(div);
+          });
+          var sureCount = rows.filter(function (r) { return r.sure; }).length;
+          reviewSub.textContent = "认出 " + rows.length + " 项，把握高的 " + sureCount +
+            " 项已选中；黄框的是不确定的，没默认选，核对对了再点选。" +
+            (skippedTotal ? "还有 " + skippedTotal + " 个数没对上栏位，没填。" : "") +
+            "栏位选一次，同组的一起改。";
+          updateConfirm();
+        }
+        function noteText(row, multi) {
+          var parts = row.notes.slice();
+          var old = existingValue(row);
+          if (old !== null && Math.abs(old - row.value) > 0.001)
+            parts.push("现在填的是 " + fmtShow(old) + "，确认后会改成这个数");
+          if (multi && row.sourceName) parts.push(row.sourceName);
+          return parts.join(" · ");
+        }
+        function selectedRows() { return rows.filter(function (r) { return r.selected; }); }
+        function updateConfirm() {
+          var sel = selectedRows();
+          var problem = "";
+          var byField = {};
+          sel.forEach(function (r) {
+            if (!r.sectionKey) problem = "有选中的项还没选栏位";
+            else if (!isFinite(r.value) || r.value < 0) problem = "有选中的项数字不对";
+            else {
+              var sec = pwOcrSectionByKey(r.sectionKey);
+              var fid = sec && sec.fields[r.attr];
+              if (!fid) problem = "有选中的项栏位对不上";
+              else if (byField[fid] && Math.abs(byField[fid].value - r.value) > 0.001)
+                problem = "有两项要填进同一栏但数字不一样，取消一项";
+              else byField[fid] = r;
+            }
+          });
+          confirmBtn.disabled = !sel.length || !!problem;
+          confirmBtn.textContent = problem ? problem :
+            "确认填入（" + sel.length + " 项）";
+        }
+        function setAllSelected(mode) {
+          rows.forEach(function (r) {
+            r.selected = mode === "all" ? true : !!r.sure;
+            if (r._div) r._div.classList.toggle("is-off", !r.selected);
+            if (r._toggle) {
+              r._toggle.textContent = r.selected ? "✓" : "○";
+              r._toggle.setAttribute("aria-pressed", r.selected ? "true" : "false");
+            }
+          });
+          updateConfirm();
+        }
+        document.getElementById("pwOcrSelectAll").addEventListener("click", function () { setAllSelected("all"); });
+        document.getElementById("pwOcrSelectSure").addEventListener("click", function () { setAllSelected("sure"); });
+        document.getElementById("pwOcrCancel").addEventListener("click", function () {
+          reviewEl.hidden = true; rows = [];
+          thumbsEl.innerHTML = "";
+          thumbUrls.forEach(function (u) { URL.revokeObjectURL(u); });
+          thumbUrls = [];
+          setStatus("已取消，这次识别的数没有填进去。");
+        });
+        confirmBtn.addEventListener("click", function () {
+          var sel = selectedRows();
+          if (!sel.length) return;
+          undoSnapshot = {};
+          document.querySelectorAll("#power .pw-input").forEach(function (input) {
+            undoSnapshot[input.id] = input.value;
+            input.classList.remove("pw-ocr-filled");
+          });
+          filledIds = [];
+          applyingOcr = true;
+          sel.forEach(function (r) {
+            var sec = pwOcrSectionByKey(r.sectionKey);
+            var input = document.getElementById(sec.fields[r.attr]);
+            if (!input) return;
+            input.value = fmtVal(r.value, r.attr);
+            input.classList.add("pw-ocr-filled");
+            filledIds.push(input.id);
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+          applyingOcr = false;
+          reviewEl.hidden = true;
+          doneActions.hidden = false;
+          setStatus("已填入 " + filledIds.length + " 项，粉色框是这次填的，合计已自动算好。核对一下，不对的直接改。");
+        });
+        document.getElementById("pwOcrUndo").addEventListener("click", function () {
+          if (!undoSnapshot) return;
+          applyingOcr = true;
+          Object.keys(undoSnapshot).forEach(function (id) {
+            var input = document.getElementById(id);
+            if (!input) return;
+            input.classList.remove("pw-ocr-filled");
+            if (input.value !== undoSnapshot[id]) {
+              input.value = undoSnapshot[id];
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+          });
+          applyingOcr = false;
+          undoSnapshot = null; filledIds = [];
+          doneActions.hidden = true;
+          setStatus("已撤销这次导入，恢复成导入前的数。");
+        });
+        document.getElementById("pwOcrGoto").addEventListener("click", function () {
+          if (!filledIds.length) return;
+          var input = document.getElementById(filledIds[0]);
+          if (!input) return;
+          var reduce = window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          input.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+        });
+        /* 手动改了粉色框，标记就去掉 */
+        document.getElementById("power").addEventListener("input", function (e) {
+          if (!applyingOcr && e.target && e.target.classList)
+            e.target.classList.remove("pw-ocr-filled");
+        });
+
+        /* ---- 上传入口：点框、拖放、粘贴 ---- */
+        box.addEventListener("click", function () {
+          if (busy) { cancelFlag = true; setStatus("正在停止…"); dropWorker(); return; }
+          fileInput.click();
+        });
+        fileInput.addEventListener("change", function () {
+          var files = Array.prototype.slice.call(fileInput.files || [])
+            .filter(function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|webp|bmp|gif)$/i.test(f.name); });
+          fileInput.value = "";
+          if (files.length) recognizeFiles(files.slice(0, 9));
+          else setStatus("选的不是图片，重新选截图。", true);
+        });
+        ["dragenter", "dragover"].forEach(function (ev) {
+          box.addEventListener(ev, function (e) { e.preventDefault(); box.classList.add("is-drag"); });
+        });
+        ["dragleave", "drop"].forEach(function (ev) {
+          box.addEventListener(ev, function (e) { e.preventDefault(); box.classList.remove("is-drag"); });
+        });
+        box.addEventListener("drop", function (e) {
+          var files = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || [])
+            .filter(function (f) { return /^image\//.test(f.type); });
+          if (files.length) recognizeFiles(files.slice(0, 9));
+        });
+        box.addEventListener("paste", function (e) {
+          var files = Array.prototype.slice.call((e.clipboardData && e.clipboardData.files) || [])
+            .filter(function (f) { return /^image\//.test(f.type); });
+          if (files.length) { e.preventDefault(); recognizeFiles(files.slice(0, 9)); }
+        });
       })();
     </script>
   <script>
