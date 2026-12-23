@@ -6878,5 +6878,72 @@
         }, 1200);
       })();
     </script>
+      <script>
+      /* LUAUG_NOTICE_TOGGLE_V1 公告随开随关: 每次打开/切回前台禁缓存重查线上 notice.json;
+         enabled=false 立即关掉已弹出的; enabled=true+新id 立即发; 同一id只弹一次。
+         软件内页面(localhost/*.local)由原生层处理公告, 这里跳过避免双弹。 */
+      (function () {
+        if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /\.local$/.test(location.hostname)) return;
+        var SEEN_KEY = "luaug_notice_seen_id";
+        var overlay = null, currentId = "", seq = 0;
+        function closeNotice() {
+          if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+          overlay = null; currentId = "";
+        }
+        function showNotice(id, title, body) {
+          closeNotice();
+          overlay = document.createElement("div");
+          overlay.setAttribute("role", "dialog");
+          overlay.setAttribute("aria-label", title || "公告");
+          overlay.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(90,40,60,.35);padding:24px;box-sizing:border-box;";
+          var box = document.createElement("div");
+          box.style.cssText = "background:#fff5f8;border-radius:28px;padding:24px 28px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(160,60,100,.25);box-sizing:border-box;";
+          var stars = document.createElement("div");
+          stars.textContent = "\u2726 \u2605 \u2726";
+          stars.style.cssText = "color:#f48fb1;font-size:20px;";
+          var t = document.createElement("div");
+          t.textContent = title || "公告";
+          t.style.cssText = "color:#8e4a63;font-size:20px;font-weight:700;margin:8px 0 6px;";
+          var m = document.createElement("div");
+          m.textContent = body || "";
+          m.style.cssText = "color:#9a6b7d;font-size:15px;white-space:pre-line;line-height:1.6;";
+          var ok = document.createElement("button");
+          ok.type = "button";
+          ok.textContent = "\u2605 知道啦";
+          ok.style.cssText = "margin-top:20px;background:#f06292;color:#fff;border:0;border-radius:999px;padding:11px 26px;font-size:15px;font-weight:700;cursor:pointer;";
+          ok.addEventListener("click", closeNotice);
+          box.appendChild(stars); box.appendChild(t); box.appendChild(m); box.appendChild(ok);
+          overlay.appendChild(box);
+          document.body.appendChild(overlay);
+          currentId = id;
+        }
+        function checkNotice() {
+          var my = ++seq;
+          fetch("https://lu074249-spec.github.io/shi-pin-shu-zhi/notice.json?t=" + Date.now(), { cache: "no-store" })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (j) {
+              if (my !== seq) return;
+              if (!j || !j.enabled) { closeNotice(); return; }
+              var id = String(j.id || ""), body = String(j.body || "");
+              if (!id || !body) return;
+              if (overlay && currentId === id) return;
+              var seen = "";
+              try { seen = localStorage.getItem(SEEN_KEY) || ""; } catch (e) {}
+              if (seen === id) return;
+              try { localStorage.setItem(SEEN_KEY, id); } catch (e) {}
+              showNotice(id, String(j.title || "公告"), body);
+            })
+            .catch(function () {});
+        }
+        window.__LUAUG_CHECK_NOTICE__ = checkNotice;
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", checkNotice);
+        else checkNotice();
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) checkNotice();
+        });
+        window.addEventListener("focus", checkNotice);
+        window.addEventListener("pageshow", checkNotice);
+      })();
+    </script>
   </body>
 </html>
