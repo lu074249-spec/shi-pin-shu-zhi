@@ -3503,7 +3503,7 @@
               <span class="pw-ocr-icon" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg></span>
               <b>点这里上传截图，自动识别填数</b>
               <span>可多选，也可以把截图拖进来 · 识别生命、攻击、防御、暴击、抗暴和元素攻防</span>
-              <span>识别到直接填入，不确定的标黄 · 图片只在这台设备上识别，不上传；第一次用会下载免费识别包</span>
+              <span>识别到直接填入，不确定的标黄 · 图片只在这台设备上识别，不上传；第一次用会下载约 32MB 免费识别包</span>
             </button>
             <input type="file" id="pwOcrFile" accept="image/*" multiple hidden />
             <div class="pw-ocr-target">
@@ -7440,11 +7440,648 @@ function pwOcrParse(words, imgW, imgH, targetKey){
 }
 
 
+/* ===== PP-OCRv4 本地识别（onnxruntime-web，图片不上传） =====
+   det(DBNet) + rec(CTC) 两个 ONNX 模型放在 assets/ocr/，
+   字典 ppocr_keys_v1.txt 与模型同目录。预处理/后处理与 RapidOCR
+   (PP-OCRv4) 一致：det 短边 736、边长取 32 倍数、mean/std 0.5、
+   阈值 0.3、2x2 膨胀、box_thresh 0.5、unclip 1.6；
+   rec 高 48、宽按比例、CTC 去重去 blank。通道顺序按 RapidOCR
+   的 BGR 喂模型。 */
+function ppOcrResizeToTensor(rgba, srcW, srcH, sx, sy, sw, sh, dstW, dstH, padRight) {
+  /* 双线性采样源图矩形 -> NCHW Float32，(v/255-0.5)/0.5，BGR 顺序 */
+  var totalW = dstW + (padRight || 0);
+  var out = new Float32Array(3 * dstH * totalW);
+  var xRatio = sw / dstW, yRatio = sh / dstH;
+  for (var y = 0; y < dstH; y++) {
+    var srcY = sy + (y + 0.5) * yRatio - 0.5;
+    var y0 = Math.max(0, Math.floor(srcY)), y1 = Math.min(srcH - 1, y0 + 1);
+    var fy = Math.min(1, Math.max(0, srcY - y0));
+    for (var x = 0; x < dstW; x++) {
+      var srcX = sx + (x + 0.5) * xRatio - 0.5;
+      var x0 = Math.max(0, Math.floor(srcX)), x1 = Math.min(srcW - 1, x0 + 1);
+      var fx = Math.min(1, Math.max(0, srcX - x0));
+      var i00 = (y0 * srcW + x0) * 4, i01 = (y0 * srcW + x1) * 4;
+      var i10 = (y1 * srcW + x0) * 4, i11 = (y1 * srcW + x1) * 4;
+      for (var c = 0; c < 3; c++) {
+        var sc = 2 - c; /* B,G,R */
+        var top = rgba[i00 + sc] * (1 - fx) + rgba[i01 + sc] * fx;
+        var bot = rgba[i10 + sc] * (1 - fx) + rgba[i11 + sc] * fx;
+        var v = top * (1 - fy) + bot * fy;
+        out[(c * dstH + y) * totalW + x] = (v / 255 - 0.5) / 0.5;
+      }
+    }
+  }
+  return out;
+}
+function ppOcrConvexHull(points) {
+  var pts = points.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+  if (pts.length <= 1) return pts;
+  function cross(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+  var lower = [], upper = [], i, p;
+  for (i = 0; i < pts.length; i++) {
+    p = pts[i];
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  for (i = pts.length - 1; i >= 0; i--) {
+    p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  lower.pop(); upper.pop();
+  return lower.concat(upper);
+}
+function ppOcrMinAreaRect(points) {
+  var hull = ppOcrConvexHull(points);
+  if (!hull.length) return null;
+  if (hull.length === 1) return { box: [hull[0], hull[0], hull[0], hull[0]], sside: 0 };
+  var best = null;
+  for (var i = 0; i < hull.length; i++) {
+    var p = hull[i], q = hull[(i + 1) % hull.length];
+    var dx = q[0] - p[0], dy = q[1] - p[1];
+    var len = Math.hypot(dx, dy);
+    if (!len) continue;
+    var ux = dx / len, uy = dy / len, vx = -uy, vy = ux;
+    var minU = 1e18, maxU = -1e18, minV = 1e18, maxV = -1e18;
+    hull.forEach(function (pt) {
+      var u = pt[0] * ux + pt[1] * uy, v = pt[0] * vx + pt[1] * vy;
+      if (u < minU) minU = u; if (u > maxU) maxU = u;
+      if (v < minV) minV = v; if (v > maxV) maxV = v;
+    });
+    var w = maxU - minU, h = maxV - minV, area = w * h;
+    if (!best || area < best.area) {
+      function corner(u, v) { return [u * ux + v * vx, u * uy + v * vy]; }
+      best = { area: area, w: w, h: h, sside: Math.min(w, h),
+        box: [corner(minU, minV), corner(maxU, minV), corner(maxU, maxV), corner(minU, maxV)] };
+    }
+  }
+  return best;
+}
+function ppOcrBoxScore(pred, w, h, box) {
+  var xs = box.map(function (p) { return p[0]; }), ys = box.map(function (p) { return p[1]; });
+  var xmin = Math.max(0, Math.floor(Math.min.apply(null, xs)));
+  var xmax = Math.min(w - 1, Math.ceil(Math.max.apply(null, xs)));
+  var ymin = Math.max(0, Math.floor(Math.min.apply(null, ys)));
+  var ymax = Math.min(h - 1, Math.ceil(Math.max.apply(null, ys)));
+  var sum = 0, count = 0;
+  for (var y = ymin; y <= ymax; y++) {
+    for (var x = xmin; x <= xmax; x++) {
+      /* 点在凸四边形内：与四条边叉积同号 */
+      var sign = 0, inside = true;
+      for (var i = 0; i < 4; i++) {
+        var a = box[i], b = box[(i + 1) % 4];
+        var cr = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+        if (cr !== 0) {
+          if (sign === 0) sign = cr > 0 ? 1 : -1;
+          else if ((cr > 0 ? 1 : -1) !== sign) { inside = false; break; }
+        }
+      }
+      if (inside) { sum += pred[y * w + x]; count++; }
+    }
+  }
+  return count ? sum / count : 0;
+}
+function ppOcrDbPostProcess(pred, w, h, oriW, oriH) {
+  var thresh = 0.3, boxThresh = 0.5, unclipRatio = 1.6, minSize = 3;
+  var mask = new Uint8Array(w * h);
+  var i, x, y;
+  for (i = 0; i < w * h; i++) mask[i] = pred[i] > thresh ? 1 : 0;
+  /* 2x2 膨胀（与 RapidOCR use_dilation 一致） */
+  var dilated = new Uint8Array(mask);
+  for (y = 0; y < h - 1; y++)
+    for (x = 0; x < w - 1; x++)
+      if (mask[y * w + x]) {
+        dilated[y * w + x + 1] = 1;
+        dilated[(y + 1) * w + x] = 1;
+        dilated[(y + 1) * w + x + 1] = 1;
+      }
+  /* 连通域（8 连通） */
+  var label = new Int32Array(w * h).fill(-1);
+  var components = [];
+  var stack = [];
+  for (i = 0; i < w * h; i++) {
+    if (!dilated[i] || label[i] >= 0) continue;
+    var id = components.length, pts = [];
+    stack.length = 0; stack.push(i); label[i] = id;
+    while (stack.length) {
+      var cur = stack.pop(), cx = cur % w, cy = (cur / w) | 0;
+      pts.push([cx, cy]);
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          var nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          var ni = ny * w + nx;
+          if (dilated[ni] && label[ni] < 0) { label[ni] = id; stack.push(ni); }
+        }
+      }
+    }
+    components.push(pts);
+    if (components.length >= 1000) break;
+  }
+  var boxes = [];
+  components.forEach(function (pts) {
+    if (pts.length < 4) return;
+    /* 点太多时抽样求凸包，够准 */
+    var sample = pts;
+    if (pts.length > 4000) {
+      sample = [];
+      for (var s = 0; s < pts.length; s += Math.ceil(pts.length / 4000)) sample.push(pts[s]);
+    }
+    var rect = ppOcrMinAreaRect(sample);
+    if (!rect || rect.sside < minSize) return;
+    var score = ppOcrBoxScore(pred, w, h, rect.box);
+    if (score < boxThresh) return;
+    /* unclip：按 area*ratio/perimeter 向外扩 */
+    var per = 2 * (rect.w + rect.h);
+    var dist = per > 0 ? rect.area * unclipRatio / per : 0;
+    var cxr = 0, cyr = 0;
+    rect.box.forEach(function (p) { cxr += p[0]; cyr += p[1]; });
+    cxr /= 4; cyr /= 4;
+    var ux = rect.w > 0 ? (rect.box[1][0] - rect.box[0][0]) / rect.w : 1;
+    var uy = rect.w > 0 ? (rect.box[1][1] - rect.box[0][1]) / rect.w : 0;
+    var vx = rect.h > 0 ? (rect.box[3][0] - rect.box[0][0]) / rect.h : 0;
+    var vy = rect.h > 0 ? (rect.box[3][1] - rect.box[0][1]) / rect.h : 1;
+    var hw = rect.w / 2 + dist, hh = rect.h / 2 + dist;
+    if (Math.min(hw, hh) * 2 < minSize + 2) return;
+    var corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(function (c) {
+      return [
+        Math.max(0, Math.min(oriW, Math.round((cxr + c[0] * ux + c[1] * vx) / w * oriW))),
+        Math.max(0, Math.min(oriH, Math.round((cyr + c[0] * uy + c[1] * vy) / h * oriH)))
+      ];
+    });
+    boxes.push({ box: corners, score: score });
+  });
+  /* 按行排序：y 差小于 10 算同一行 */
+  boxes.sort(function (a, b) {
+    var ay = Math.min.apply(null, a.box.map(function (p) { return p[1]; }));
+    var by = Math.min.apply(null, b.box.map(function (p) { return p[1]; }));
+    var ax = Math.min.apply(null, a.box.map(function (p) { return p[0]; }));
+    var bx = Math.min.apply(null, b.box.map(function (p) { return p[0]; }));
+    if (Math.abs(ay - by) > 10) return ay - by;
+    return ax - bx;
+  });
+  return boxes;
+}
+function ppOcrCtcDecode(data, dims, dict) {
+  /* data: [batch, time, classes] softmax 输出 */
+  var batch = dims[0], time = dims[1], classes = dims[2], out = [];
+  for (var b = 0; b < batch; b++) {
+    var text = '', confSum = 0, confCount = 0, prev = -1;
+    for (var t = 0; t < time; t++) {
+      var base = (b * time + t) * classes, best = 0, bestV = -1;
+      for (var c = 0; c < classes; c++) {
+        if (data[base + c] > bestV) { bestV = data[base + c]; best = c; }
+      }
+      if (best !== 0 && best !== prev) {
+        text += dict[best] || '';
+        confSum += bestV; confCount++;
+      }
+      prev = best;
+    }
+    out.push({ text: text, conf: confCount ? confSum / confCount : 0 });
+  }
+  return out;
+}
+/* ort: onnxruntime-web 或 onnxruntime-node；sessions: {det, rec}；dict: 含 blank/空格 */
+function ppOcrRecognize(ort, sessions, dict, rgba, imgW, imgH, onProgress) {
+  var ratio = Math.min(imgW, imgH) < 736 ? 736 / Math.min(imgW, imgH) : 1;
+  var detW = Math.max(32, Math.round(imgW * ratio / 32) * 32);
+  var detH = Math.max(32, Math.round(imgH * ratio / 32) * 32);
+  var detInput = ppOcrResizeToTensor(rgba, imgW, imgH, 0, 0, imgW, imgH, detW, detH, 0);
+  var detTensor = new ort.Tensor('float32', detInput, [1, 3, detH, detW]);
+  return sessions.det.run({ x: detTensor }).then(function (detOut) {
+    var first = detOut[Object.keys(detOut)[0]];
+    var boxes = ppOcrDbPostProcess(first.data, detW, detH, imgW, imgH);
+    if (onProgress) onProgress(0.35, boxes.length);
+    if (!boxes.length) return [];
+    /* 裁剪框 -> rec 输入（高 48，宽按比例，批内补零到最宽，至少 320） */
+    var crops = boxes.map(function (b, idx) {
+      var xs = b.box.map(function (p) { return p[0]; });
+      var ys = b.box.map(function (p) { return p[1]; });
+      var x0 = Math.max(0, Math.min.apply(null, xs)), x1 = Math.min(imgW, Math.max.apply(null, xs));
+      var y0 = Math.max(0, Math.min.apply(null, ys)), y1 = Math.min(imgH, Math.max.apply(null, ys));
+      return { idx: idx, x0: x0, y0: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0),
+        bbox: { x0: x0, y0: y0, x1: x1, y1: y1 } };
+    });
+    var order = crops.slice().sort(function (a, b) { return a.w / a.h - b.w / b.h; });
+    var results = new Array(crops.length);
+    var chain = Promise.resolve(), batchSize = 6;
+    for (var start = 0; start < order.length; start += batchSize) {
+      (function (batchCrops, startIdx) {
+        chain = chain.then(function () {
+          var maxRatio = 320 / 48;
+          batchCrops.forEach(function (c) { maxRatio = Math.max(maxRatio, c.w / c.h); });
+          var recW = Math.ceil(48 * maxRatio);
+          var batchData = new Float32Array(batchCrops.length * 3 * 48 * recW);
+          batchCrops.forEach(function (c, bi) {
+            var resizedW = Math.min(recW, Math.ceil(48 * c.w / c.h));
+            var t = ppOcrResizeToTensor(rgba, imgW, imgH, c.x0, c.y0, c.w, c.h,
+              resizedW, 48, recW - resizedW);
+            batchData.set(t, bi * 3 * 48 * recW);
+          });
+          var tensor = new ort.Tensor('float32', batchData,
+            [batchCrops.length, 3, 48, recW]);
+          return sessions.rec.run({ x: tensor }).then(function (recOut) {
+            var first2 = recOut[Object.keys(recOut)[0]];
+            var decoded = ppOcrCtcDecode(first2.data, first2.dims, dict);
+            batchCrops.forEach(function (c, bi) {
+              results[c.idx] = { text: decoded[bi].text,
+                confidence: Math.round(decoded[bi].conf * 1000) / 10, bbox: c.bbox };
+            });
+            if (onProgress) onProgress(0.35 + 0.65 * (startIdx + batchCrops.length) / order.length);
+          });
+        });
+      })(order.slice(start, start + batchSize), start);
+    }
+    return chain.then(function () {
+      return results.filter(function (r) {
+        return r && r.text && r.confidence >= 50;
+      });
+    });
+  });
+}
+
+/* ===== 个人信息卡片版式解析（PP-OCR 词） =====
+   游戏个人信息页是固定版式：栏位名在左边（或在数值行正下方），
+   生命/攻击/防御是图标字、认不出，数值固定三列排在同一行，
+   暴击/抗暴在第二行。按行列位置推属性，比逐个标签配对准。
+   总加成行（勾玉总加成/感悟总加成/羁绊总加成/收集总加成）优先，
+   Lv.、进度条（45960/65610）、阶/级、珍品阁/忍传、图底半截的
+   无栏位名数值都不填。 */
+function pwOcrParseCards(words, imgW, imgH, targetKey) {
+  var toks = (words || []).filter(function (w) { return w && w.bbox && pwOcrCleanText(w.text); })
+    .map(function (w) {
+      var b = w.bbox;
+      return { text: pwOcrCleanText(w.text),
+        conf: (typeof w.confidence === 'number' ? w.confidence : (w.conf || 0)),
+        x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1,
+        cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, h: Math.max(1, b.y1 - b.y0) };
+    });
+  var rows = [], covered = {}, ignoreZones = [];
+  function targetOk(key) {
+    if (!targetKey) return true;
+    if (key === targetKey) return true;
+    if (targetKey === 'ninja' && key === 'ninjaElement') return true;
+    if (targetKey === 'rencang' && key === 'element') return true;
+    if (targetKey === 'element' && key === 'rencang') return true;
+    if (targetKey === 'ninjaElement' && key === 'ninja') return true;
+    return false;
+  }
+  function addRow(key, attr, value, tok, sure, notes) {
+    if (!targetOk(key)) return;
+    var sec = pwOcrSectionByKey(key);
+    if (!sec || !sec.fields[attr]) return;
+    rows.push({ sectionKey: key, attr: attr, value: value,
+      conf: Math.round(tok ? tok.conf : 0), selected: !!sure,
+      notes: notes || [], x: tok ? tok.cx : 0, y: tok ? tok.cy : 0,
+      inferred: !sure, secCertain: true, plausible: true, card: true });
+    covered[key] = true;
+  }
+  /* ---- 找栏位名 ---- */
+  var titles = [];
+  toks.forEach(function (tok) {
+    var cn = tok.text.replace(/[^一-鿿]/g, '');
+    if (!cn || cn.length > 10) return;
+    var isTotal = cn.indexOf('总加成') >= 0;
+    if (!isTotal && /战力|评分|等级|收集|拥有|登场|使用中/.test(cn)) return;
+    var best = null;
+    PW_OCR_SECTIONS.forEach(function (sec) {
+      sec.aliases.forEach(function (alias) {
+        if (cn.indexOf(alias) < 0 &&
+            !(isTotal && alias.length === 2 && cn.indexOf(alias[0] + '总加成') >= 0)) return;
+        var ok = false;
+        if (isTotal) ok = cn.indexOf(alias + '总加成') >= 0 ||
+          (sec.key === 'percent' && cn.indexOf('收集总加成') >= 0) ||
+          /* 总加成标题漏一个字（如忍传羁总加成）也能认，首字要能区分栏位 */
+          (alias.length === 2 && '忍收'.indexOf(alias[0]) < 0 &&
+           cn.indexOf(alias[0] + '总加成') >= 0);
+        else if (tok.cx < 0.45 * imgW)
+          ok = cn === alias || cn === alias + '档案' || cn === alias + '藏馆' ||
+               cn === alias + '详情' || cn === '忍传' + alias || cn === '我的' + alias;
+        if (ok && (!best || alias.length > best.alias.length))
+          best = { key: sec.key, alias: alias, tok: tok, total: isTotal };
+      });
+    });
+    if (best) titles.push(best);
+  });
+  /* ---- 数值词 ---- */
+  function plainNumber(tok) {
+    var t = tok.text;
+    if (/lv/i.test(t) || /[0-9]\/[0-9]/.test(t) || /阶|级|碎片|战力|评分|拥有|登场|消耗|拥有/.test(t)) return null;
+    if (/(水|火|土|雷|风)(攻|防)/.test(t)) return null;
+    var m = t.match(/^([命攻防])?\+?([0-9][0-9,]*)$/);
+    if (!m) return null;
+    var v = parseFloat(m[2].replace(/,/g, ''));
+    if (!isFinite(v) || v < 1000) return null;
+    var attr = m[1] === '命' ? '生命' : m[1] === '攻' ? '攻击' : m[1] === '防' ? '防御' : null;
+    return { value: v, attr: attr, tok: tok };
+  }
+  function assignMain(key, nums, sure, ordered) {
+    var attrs = ['生命', '攻击', '防御'];
+    var sorted = nums.slice().sort(function (a, b) { return a.tok.cx - b.tok.cx; });
+    var used = {}, assigned = [];
+    sorted.forEach(function (n) {
+      if (n.attr && !used[n.attr]) { used[n.attr] = true; assigned.push({ n: n, attr: n.attr }); }
+    });
+    var rest = sorted.filter(function (n) { return !assigned.some(function (a) { return a.n === n; }); });
+    if (sorted.length === 3 && !assigned.length) {
+      sorted.forEach(function (n, i) { assigned.push({ n: n, attr: attrs[i] }); });
+    } else if (sorted.length === 2 && !assigned.length) {
+      sorted.forEach(function (n) {
+        var band = n.tok.cx < 0.60 * imgW ? '生命' : n.tok.cx < 0.695 * imgW ? '攻击' : '防御';
+        if (used[band]) band = attrs.filter(function (a) { return !used[a]; })[0];
+        used[band] = true; assigned.push({ n: n, attr: band });
+      });
+    } else {
+      rest.forEach(function (n) {
+        var free = attrs.filter(function (a) { return !used[a]; });
+        if (!free.length) return;
+        /* 没标签的按列位置就近分到还没分的属性 */
+        var pick = free[0];
+        if (!ordered && free.length > 1) {
+          var colX = { '生命': 0.56, '攻击': 0.65, '防御': 0.74 };
+          pick = free.slice().sort(function (a, b) {
+            return Math.abs(n.tok.cx / imgW - colX[a]) - Math.abs(n.tok.cx / imgW - colX[b]);
+          })[0];
+        }
+        used[pick] = true; assigned.push({ n: n, attr: pick });
+      });
+    }
+    assigned.forEach(function (a) {
+      addRow(key, a.attr, a.n.value, a.n.tok, sure && a.n.tok.conf >= 70);
+    });
+    return assigned.map(function (a) { return a.attr; });
+  }
+  /* ---- 总加成行优先 ---- */
+  titles.filter(function (t) { return t.total; }).forEach(function (title) {
+    var tok = title.tok;
+    if (title.key === 'percent') {
+      /* 命147.9%攻231.6%防160.3% 可能和标题分开成一个词，在同一行找 */
+      var pctText = tok.text;
+      toks.forEach(function (t2) {
+        if (t2 !== tok && Math.abs(t2.cy - tok.cy) <= 0.03 * imgH) pctText += t2.text;
+      });
+      var re = /(命|攻|防)([0-9]+(?:\.[0-9]+)?)%/g, m, got = 0;
+      while ((m = re.exec(pctText)) !== null) {
+        addRow('percent', (m[1] === '命' ? '生命' : m[1] === '攻' ? '攻击' : '防御') + '%',
+          parseFloat(m[2]), tok, tok.conf >= 70);
+        got++;
+      }
+      if (got) return;
+    }
+    var nums = [];
+    /* 标题词里嵌着的第一个数，如「忍传感悟总加成：命+110287」 */
+    var emb = tok.text.match(/(命|攻|防)\+?([0-9][0-9,]{3,})/);
+    if (emb) nums.push({ value: parseFloat(emb[2].replace(/,/g, '')),
+      attr: emb[1] === '命' ? '生命' : emb[1] === '攻' ? '攻击' : '防御', tok: tok });
+    toks.forEach(function (t2) {
+      if (t2 === tok || Math.abs(t2.cy - tok.cy) > 0.03 * imgH) return;
+      if (t2.cx < tok.cx - 0.05 * imgW) return;
+      var n = plainNumber(t2);
+      if (n) nums.push(n);
+    });
+    if (nums.length >= 2) assignMain(title.key, nums.slice(0, 3), true, true);
+  });
+  /* ---- 百分比三列行（个人信息页忍者加成） ---- */
+  (function () {
+    if (covered.percent) return;
+    var pcts = toks.filter(function (t) { return /^[0-9]+(?:\.[0-9]+)?%$/.test(t.text); })
+      .map(function (t) { return { value: parseFloat(t.text), tok: t }; })
+      .filter(function (p) { return p.value >= 20 && p.value <= 1000 && p.tok.cx > 0.4 * imgW; })
+      .sort(function (a, b) { return a.tok.cy - b.tok.cy || a.tok.cx - b.tok.cx; });
+    var groups = [];
+    pcts.forEach(function (p) {
+      var g = groups[groups.length - 1];
+      if (g && Math.abs(p.tok.cy - g[0].tok.cy) < 0.03 * imgH) g.push(p);
+      else groups.push([p]);
+    });
+    groups.forEach(function (g) {
+      if (g.length !== 3 || covered.percent) return;
+      g.sort(function (a, b) { return a.tok.cx - b.tok.cx; });
+      ['生命%', '攻击%', '防御%'].forEach(function (attr, i) {
+        addRow('percent', attr, g[i].value, g[i].tok, g[i].tok.conf >= 70);
+      });
+    });
+  })();
+  /* ---- 详情弹窗：忍具战力/藏馆战力框内 命/暴击、攻/抗暴、防 三行 + 元素 ---- */
+  (function () {
+    var box = null;
+    toks.forEach(function (tok) {
+      var m = tok.text.match(/^(忍具|藏馆)战力[:：]?[0-9]+$/);
+      if (m && tok.cx > 0.35 * imgW && tok.cx < 0.65 * imgW && tok.cy < 0.4 * imgH)
+        box = { key: m[1] === '忍具' ? 'ninja' : 'rencang', tok: tok };
+    });
+    if (!box) return;
+    var nums = [];
+    toks.forEach(function (t2) {
+      if (t2.cx < box.tok.cx - 0.08 * imgW || t2.cx > box.tok.cx + 0.24 * imgW) return;
+      if (t2.cy <= box.tok.cy || t2.cy > box.tok.cy + 0.26 * imgH) return;
+      var cm = t2.text.match(/^(暴击|抗暴)([0-9][0-9,]*)$/);
+      if (cm) { nums.push({ value: parseFloat(cm[2].replace(/,/g, '')), attr: cm[1], tok: t2 }); return; }
+      var n = plainNumber(t2);
+      if (n) nums.push(n);
+    });
+    nums.sort(function (a, b) { return a.tok.cy - b.tok.cy || a.tok.cx - b.tok.cx; });
+    var groups = [];
+    nums.forEach(function (n) {
+      var g = groups[groups.length - 1];
+      if (g && Math.abs(n.tok.cy - g.y) < 0.03 * imgH) g.items.push(n);
+      else groups.push({ y: n.tok.cy, items: [n] });
+    });
+    var layout = [['生命', '暴击'], ['攻击', '抗暴'], ['防御']];
+    groups.slice(0, 3).forEach(function (g, gi) {
+      g.items.sort(function (a, b) { return a.tok.cx - b.tok.cx; });
+      g.items.slice(0, 2).forEach(function (n, ii) {
+        var attr = n.attr || layout[gi][ii];
+        if (attr) addRow(box.key, attr, n.value, n.tok, n.tok.conf >= 70);
+      });
+    });
+    var ekey = box.key === 'ninja' ? 'ninjaElement' : 'element', ecnt = 0;
+    toks.forEach(function (tok) {
+      if (tok.cx < box.tok.cx - 0.08 * imgW || tok.cx > box.tok.cx + 0.24 * imgW) return;
+      if (tok.cy <= box.tok.cy + 0.2 * imgH || tok.cy > box.tok.cy + 0.62 * imgH) return;
+      var m = tok.text.match(/(水|火|土|雷|风)(攻|防)[:：]?([0-9]+)/);
+      if (m) { addRow(ekey, m[1] + m[2], parseFloat(m[3]), tok, tok.conf >= 70); ecnt++; }
+    });
+    if (ecnt < 4) { /* 元素没认全就不算覆盖，通用解析还能补 */ delete covered[ekey]; }
+  })();
+  /* ---- 称号页底栏：命/攻/防 三个数在最下面一行，按左右顺序 ---- */
+  (function () {
+    if (covered.title) return;
+    var hasTitle = toks.some(function (t) { return t.text.replace(/[^一-鿿]/g, '') === '称号' && t.cx < 0.45 * imgW; });
+    if (!hasTitle) return;
+    var nums = [];
+    toks.forEach(function (t2) {
+      if (t2.cy < 0.82 * imgH || t2.cx < 0.55 * imgW) return;
+      var n = plainNumber(t2);
+      if (n) nums.push(n);
+    });
+    nums.sort(function (a, b) { return a.tok.cx - b.tok.cx; });
+    if (nums.length >= 3) assignMain('title', nums.slice(-3), true, true);
+  })();
+  /* ---- 普通卡片：栏位名左边，数值三列 ---- */
+  titles.filter(function (t) { return !t.total; }).forEach(function (title) {
+    var tok = title.tok;
+    if (title.key === '_ignore') {
+      ignoreZones.push({ y0: tok.cy - 0.09 * imgH, y1: tok.cy + 0.16 * imgH });
+      return;
+    }
+    if (covered[title.key]) return;
+    var sec = pwOcrSectionByKey(title.key);
+    if (!sec || sec.element || sec.percent) return;
+    var cand = [];
+    toks.forEach(function (t2) {
+      if (t2.cx < 0.42 * imgW) return;
+      if (t2.cy < tok.cy - 0.085 * imgH || t2.cy > tok.cy + 0.11 * imgH) return;
+      var n = plainNumber(t2);
+      if (n) cand.push(n);
+    });
+    if (cand.length < 2) return;
+    cand.sort(function (a, b) { return a.tok.cy - b.tok.cy || a.tok.cx - b.tok.cx; });
+    var rowGroups = [];
+    cand.forEach(function (n) {
+      var g = rowGroups[rowGroups.length - 1];
+      if (g && Math.abs(n.tok.cy - g.y) < 0.028 * imgH) g.items.push(n);
+      else rowGroups.push({ y: n.tok.cy, items: [n] });
+    });
+    var critLabelRow = null;
+    if (sec.fields['暴击']) toks.forEach(function (t2) {
+      if (/暴击|抗暴/.test(t2.text) && t2.cx >= 0.42 * imgW &&
+          t2.cy >= tok.cy - 0.085 * imgH && t2.cy <= tok.cy + 0.11 * imgH)
+        critLabelRow = t2.cy;
+    });
+    var main = null;
+    rowGroups.forEach(function (g) {
+      if (critLabelRow !== null && Math.abs(g.y - critLabelRow) < 0.028 * imgH) return;
+      if (g.items.length < 2 && !(critLabelRow !== null && g.items.length === 1)) return;
+      if (!main || g.items.length > main.items.length ||
+          (g.items.length === main.items.length &&
+           Math.abs(g.y - tok.cy) < Math.abs(main.y - tok.cy))) main = g;
+    });
+    if (!main) return;
+    var mainNums = main.items.slice().sort(function (a, b) { return a.tok.cx - b.tok.cx; });
+    if (mainNums.length > 3)
+      mainNums = mainNums.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 3);
+    var gotAttrs = assignMain(title.key, mainNums, mainNums.length >= 2);
+    if (!sec.fields['暴击']) return;
+    /* 第二行暴击/抗暴 */
+    var critRow = null;
+    rowGroups.forEach(function (g) {
+      if (g === main || g.y < main.y + 0.025 * imgH || g.y > main.y + 0.10 * imgH) return;
+      if (!critRow || g.y < critRow.y) critRow = g;
+    });
+    var critGot = {};
+    if (critRow) {
+      var items = critRow.items.slice().sort(function (a, b) { return a.tok.cx - b.tok.cx; }).slice(0, 2);
+      if (items.length === 2) {
+        addRow(title.key, '暴击', items[0].value, items[0].tok, items[0].tok.conf >= 70);
+        addRow(title.key, '抗暴', items[1].value, items[1].tok, items[1].tok.conf >= 70);
+        critGot = { '暴击': true, '抗暴': true };
+      } else if (items.length === 1) {
+        var attr = items[0].tok.cx < 0.60 * imgW ? '暴击' : '抗暴';
+        addRow(title.key, attr, items[0].value, items[0].tok, items[0].tok.conf >= 70);
+        critGot[attr] = true;
+      }
+    }
+    /* 版式对上（生命攻击暴击都认到）却缺防御/抗暴，多半是 0 没被读出来：暂填 0 标黄 */
+    if (gotAttrs.indexOf('攻击') >= 0 && critGot['暴击']) {
+      if (gotAttrs.indexOf('生命') < 0)
+        addRow(title.key, '生命', 0, tok, false, ['没识别到生命，暂填0核对']);
+      if (gotAttrs.indexOf('防御') < 0)
+        addRow(title.key, '防御', 0, tok, false, ['没识别到防御，暂填0核对']);
+      if (!critGot['抗暴'])
+        addRow(title.key, '抗暴', 0, tok, false, ['没识别到抗暴，暂填0核对']);
+    }
+  });
+  /* ---- 元素攻防：归最近的栏位名，珍品阁的不填 ---- */
+  (function () {
+    var elemToks = [];
+    toks.forEach(function (tok) {
+      var m = tok.text.match(/(水|火|土|雷|风)(攻|防)[:：]?([0-9]+)/);
+      if (m) elemToks.push({ attr: m[1] + m[2], value: parseFloat(m[3]), tok: tok });
+    });
+    if (!elemToks.length) return;
+    var elemRows = [];
+    elemToks.forEach(function (e) {
+      var best = null;
+      titles.forEach(function (title) {
+        var dy = e.tok.cy - title.tok.cy;
+        if (dy < -0.02 * imgH || dy > 0.30 * imgH) return;
+        if (!best || dy < best.dy) best = { title: title, dy: dy };
+      });
+      if (!best) return;
+      var k = best.title.key;
+      if (k === '_ignore') return;
+      if (k === 'rencang') k = 'element';
+      else if (k === 'ninja') k = 'ninjaElement';
+      if (k !== 'element' && k !== 'ninjaElement') return;
+      elemRows.push({ key: k, e: e });
+    });
+    var byKey = {};
+    elemRows.forEach(function (r) { (byKey[r.key] = byKey[r.key] || []).push(r); });
+    Object.keys(byKey).forEach(function (k) {
+      if (byKey[k].length < 4) return;
+      byKey[k].forEach(function (r) {
+        addRow(k, r.e.attr, r.e.value, r.e.tok, r.e.tok.conf >= 70);
+      });
+    });
+  })();
+  /* 同栏同项去重：留把握大的 */
+  var seen = {}, dedup = [];
+  rows.slice().sort(function (a, b) {
+    return (b.selected - a.selected) || (b.conf - a.conf);
+  }).forEach(function (r) {
+    var k = r.sectionKey + '|' + r.attr;
+    if (seen[k]) return;
+    seen[k] = true; dedup.push(r);
+  });
+  dedup.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+  return { rows: dedup, covered: covered, ignoreZones: ignoreZones };
+}
+
+/* 卡片版式解析优先，通用解析补没覆盖的栏位；
+   已覆盖栏位的通用行、珍品阁/忍传区、图底半截无栏位行都丢掉 */
+var pwOcrParseGeneric = pwOcrParse;
+pwOcrParse = function (words, imgW, imgH, targetKey) {
+  var card = pwOcrParseCards(words, imgW, imgH, targetKey);
+  var gen = pwOcrParseGeneric(words, imgW, imgH, targetKey);
+  if (!card.rows.length) {
+    if ((words || []).some(function (w) { return /战斗力/.test(w.text || ''); }))
+      gen.rows = gen.rows.filter(function (r) { return r.sectionKey !== 'title'; });
+    return gen;
+  }
+  var rows = card.rows.slice();
+  gen.rows.forEach(function (r) {
+    if (r.sectionKey && card.covered[r.sectionKey]) return;
+    if (!r.sectionKey && card.rows.length >= 3) return;
+    if (card.ignoreZones.some(function (z) {
+      return r.y >= z.y0 && r.y <= z.y1 && r.x > 0.4 * imgW;
+    })) return;
+    rows.push(r);
+  });
+  /* 个人面板页的称号是展示名，面板总数不是称号加成，不填 */
+  if ((words || []).some(function (w) { return /战斗力/.test(w.text || ''); }) &&
+      !card.covered.title)
+    rows = rows.filter(function (r) { return r.sectionKey !== 'title'; });
+  var seen2 = {}, dedup2 = [];
+  rows.slice().sort(function (a, b) {
+    return ((b.card ? 1 : 0) - (a.card ? 1 : 0)) || (b.conf - a.conf);
+  }).forEach(function (r) {
+    var k = r.sectionKey + '|' + r.attr;
+    if (r.sectionKey && seen2[k]) return;
+    seen2[k] = true; dedup2.push(r);
+  });
+  rows = dedup2;
+  rows.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+  return { rows: rows, skipped: gen.skipped,
+    sectionsFound: gen.sectionsFound };
+};
+
       /* ===== 战力页最底下：上传截图自动识别填数 =====
-         免费的 Tesseract OCR 在本机浏览器里识别，图片不上传、不走付费接口；
-         第一次用要下载识别引擎和中文包（之后浏览器会缓存）。
-         每张图多遍识别投票：全图放大/原图/拉伸、固定面板裁切拉伸/锐化/Otsu、
-         数字区白名单，再对不确定的行窄条带复读，互相核对，
+         优先用 PP-OCRv4（模型在 assets/ocr/）在本机浏览器里识别，
+         图片不上传、不走付费接口；第一次用要下载约 32MB 识别包（模型约 21MB + 运行库约 11MB）
+         （之后浏览器会缓存）。PP-OCR 没跑起来或没认出数时，
+         退回免费的 Tesseract 多遍识别投票兜底。
          识别到直接填进对应栏并自动保存，不用再点确认：
          把握高的粉框，不确定的也填、标黄框，核对不对直接改，
          也能一键撤销这次导入。没认出是哪一栏的没法填，会明说。 */
@@ -8124,7 +8761,159 @@ function pwOcrParse(words, imgW, imgH, targetKey){
             } else { lastY = r.normY; lastImg = r.imgIndex; }
           });
         }
+        /* ---- PP-OCRv4 优先：模型在 assets/ocr/，浏览器本地跑，图片不上传 ---- */
+        var ppSessions = null, ppPromise = null;
+        var ORT_BASES = [
+          "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/",
+          "https://unpkg.com/onnxruntime-web@1.20.1/dist/"
+        ];
+        function loadPpEngine() {
+          if (ppSessions) return Promise.resolve(ppSessions);
+          if (ppPromise) return ppPromise;
+          var chain = Promise.reject(new Error("start"));
+          ORT_BASES.forEach(function (base) {
+            chain = chain.catch(function () {
+              return loadScript(base + "ort.wasm.min.js").then(function () { return base; });
+            });
+          });
+          ppPromise = chain.then(function (base) {
+            if (!window.ort) throw new Error("no ort");
+            window.ort.env.wasm.wasmPaths = base;
+            window.ort.env.wasm.numThreads =
+              (window.crossOriginIsolated && navigator.hardwareConcurrency)
+                ? Math.min(4, navigator.hardwareConcurrency) : 1;
+            var opts = { executionProviders: ["wasm"] };
+            function b64bytes(b64) {
+              var bin = atob(b64), out = new Uint8Array(bin.length);
+              for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+              return out;
+            }
+            function loadModelJs(parts, key) {
+              if (window[key + "_DONE"]) return Promise.resolve(b64bytes(window[key]));
+              window[key] = "";
+              var chain = Promise.resolve();
+              parts.forEach(function (url) {
+                chain = chain.then(function () {
+                  return new Promise(function (resolve, reject) {
+                    var sc = document.createElement("script");
+                    var timer = setTimeout(function () { sc.remove(); reject(new Error("model timeout")); }, 240000);
+                    sc.src = url;
+                    sc.onload = function () { clearTimeout(timer); resolve(); };
+                    sc.onerror = function () { clearTimeout(timer); sc.remove(); reject(new Error("model load")); };
+                    document.head.appendChild(sc);
+                  });
+                });
+              });
+              return chain.then(function () {
+                if (!window[key]) throw new Error("model empty");
+                window[key + "_DONE"] = true;
+                return b64bytes(window[key]);
+              });
+            }
+            return Promise.all([
+              loadModelJs(["ocr/ppocrv4_det_1.js", "ocr/ppocrv4_det_2.js"], "__PP_DET").then(function (b) { return window.ort.InferenceSession.create(b, opts); }),
+              loadModelJs(["ocr/ppocrv4_rec_1.js", "ocr/ppocrv4_rec_2.js", "ocr/ppocrv4_rec_3.js", "ocr/ppocrv4_rec_4.js"], "__PP_REC").then(function (b) { return window.ort.InferenceSession.create(b, opts); }),
+              fetch("assets/ocr/ppocr_keys_v1.txt").then(function (r) {
+                if (!r.ok) throw new Error("dict " + r.status);
+                return r.text();
+              })
+            ]).then(function (parts) {
+              var keys = parts[2].split("\n");
+              if (keys[keys.length - 1] === "") keys.pop();
+              ppSessions = { det: parts[0], rec: parts[1],
+                dict: ["blank"].concat(keys).concat([" "]) };
+              return ppSessions;
+            });
+          }).catch(function (e) { ppPromise = null; throw e; });
+          return ppPromise;
+        }
+        function recognizeFilesPP(files) {
+          busy = true; cancelFlag = false;
+          var targetKey = targetSel ? targetSel.value : "";
+          setStatus("正在打开识别引擎，第一次要下载识别包（约 32MB），会慢一点……");
+          setProgress(0.03);
+          doneActions.hidden = true;
+          thumbsEl.innerHTML = "";
+          thumbUrls.forEach(function (u) { URL.revokeObjectURL(u); });
+          thumbUrls = files.map(function (f) { return URL.createObjectURL(f); });
+          thumbUrls.forEach(function (u) {
+            var im = document.createElement("img");
+            im.src = u; im.alt = "";
+            thumbsEl.appendChild(im);
+          });
+          return loadPpEngine().then(function (engine) {
+            var allRows = [], chain = Promise.resolve();
+            files.forEach(function (file, fi) {
+              chain = chain.then(function () {
+                if (cancelFlag) return null;
+                return loadBitmap(file).then(function (bitmap) {
+                  var scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
+                  var w = Math.max(1, Math.round(bitmap.width * scale));
+                  var h = Math.max(1, Math.round(bitmap.height * scale));
+                  var canvas = document.createElement("canvas");
+                  canvas.width = w; canvas.height = h;
+                  var ctx = canvas.getContext("2d", { willReadFrequently: true });
+                  ctx.drawImage(bitmap, 0, 0, w, h);
+                  var rgba = ctx.getImageData(0, 0, w, h).data;
+                  if (bitmap.close) bitmap.close();
+                  setStatus("正在识别第 " + (fi + 1) + " / " + files.length +
+                    " 张，点上传框可以停止……");
+                  return ppOcrRecognize(window.ort, engine, engine.dict, rgba, w, h,
+                    function (frac) {
+                      setProgress(0.05 + 0.9 * ((fi + frac) / files.length));
+                    }).then(function (words) {
+                    if (cancelFlag) return;
+                    var parsed = pwOcrParse(words, w, h, targetKey);
+                    parsed.rows.forEach(function (r) {
+                      r.normX = r.x / w; r.normY = r.y / h;
+                      r.imgIndex = fi; r.sourceName = file.name || "";
+                      r.sure = !!r.selected;
+                      allRows.push(r);
+                    });
+                  });
+                });
+              });
+            });
+            return chain.then(function () {
+              if (cancelFlag) {
+                setStatus("已停止，这次识别的数没有填进去。");
+                setProgress(null);
+                scrollStatusIntoView();
+                return true;
+              }
+              var fillable = allRows.filter(function (r) {
+                return r.sectionKey && !r.zeroGuess;
+              });
+              if (!fillable.length) return false;
+              rows = allRows;
+              assignClusters(rows);
+              applyDirect(0);
+              setProgress(1);
+              setTimeout(function () { setProgress(null); }, 600);
+              return true;
+            });
+          }).catch(function () {
+            if (cancelFlag) {
+              setStatus("已停止，这次识别的数没有填进去。");
+              setProgress(null);
+              return true;
+            }
+            return false;
+          }).then(function (done) {
+            busy = false;
+            if (!done && !cancelFlag)
+              setStatus("新识别引擎没跑起来，换备用引擎再试一次……");
+            return done;
+          });
+        }
         function recognizeFiles(files) {
+          if (busy) return;
+          recognizeFilesPP(files).then(function (done) {
+            if (!done && !cancelFlag) recognizeFilesTess(files);
+          });
+        }
+
+        function recognizeFilesTess(files) {
           if (busy) return;
           busy = true; cancelFlag = false;
           var targetKey = targetSel ? targetSel.value : "";
@@ -8371,7 +9160,7 @@ function pwOcrParse(words, imgW, imgH, targetKey){
           var files = Array.prototype.slice.call(fileInput.files || [])
             .filter(function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|webp|bmp|gif)$/i.test(f.name); });
           fileInput.value = "";
-          if (files.length) recognizeFiles(files.slice(0, 9));
+          if (files.length) recognizeFiles(files.slice(0, 12));
           else setStatus("选的不是图片，重新选截图。", true);
         });
         ["dragenter", "dragover"].forEach(function (ev) {
@@ -8383,12 +9172,12 @@ function pwOcrParse(words, imgW, imgH, targetKey){
         box.addEventListener("drop", function (e) {
           var files = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || [])
             .filter(function (f) { return /^image\//.test(f.type); });
-          if (files.length) recognizeFiles(files.slice(0, 9));
+          if (files.length) recognizeFiles(files.slice(0, 12));
         });
         box.addEventListener("paste", function (e) {
           var files = Array.prototype.slice.call((e.clipboardData && e.clipboardData.files) || [])
             .filter(function (f) { return /^image\//.test(f.type); });
-          if (files.length) { e.preventDefault(); recognizeFiles(files.slice(0, 9)); }
+          if (files.length) { e.preventDefault(); recognizeFiles(files.slice(0, 12)); }
         });
       })();
     </script>
