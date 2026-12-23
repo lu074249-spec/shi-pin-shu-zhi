@@ -2829,38 +2829,14 @@
         background: linear-gradient(145deg, #fffafd 0%, #ffeef5 55%, #fff3cf 135%); }
       .pw-simple-hero .power-hero-label { font-size: 15px; font-weight: 700; }
       .pw-simple-hero .power-hero-total { font-size: clamp(24px, 7.2vw, 46px); letter-spacing: -0.01em; }
-      .pw-simple-tip { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
       /* 误差标注置顶：战力页一打开先看到，不藏在页底 */
       .pw-error-note { margin: 0 0 12px; padding: 10px 14px; border: 2px solid #ff8fab;
         border-radius: 16px; background: var(--accent-soft); color: var(--ink);
         text-align: center; font-size: 14.5px; line-height: 1.55; }
       .pw-error-note b { color: var(--accent); font-size: 16.5px; white-space: nowrap; }
-      /* 自愿上传校准：填游戏实际战力，点按钮才上传，不点不上传 */
-      .pw-calib { margin-top: 12px; padding: 14px 16px; border: 2px dashed #ffafcc;
-        border-radius: 20px; background: #fffafd; }
-      .pw-calib h3 { margin: 0 0 4px; font-family: var(--cute-font); font-weight: 400; font-size: 18px; }
-      .pw-calib p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
-      .pw-calib-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 11px; align-items: stretch; }
-      .pw-calib-row label { flex: 1 1 190px; min-width: 0; }
-      .pw-calib-row label span { display: block; color: var(--muted); font-size: 12.5px; font-weight: 700; margin-bottom: 5px; }
-      .pw-calib-row input { width: 100%; min-width: 0; min-height: 48px; padding: 8px 12px;
-        border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink);
-        font: inherit; font-size: 17px; font-weight: 700; text-align: center;
-        font-variant-numeric: tabular-nums; }
-      .pw-calib-row input:focus-visible { outline: 3px solid rgba(255,143,171,.55); outline-offset: 1px; }
-      .pw-calib-btn { flex: 1 1 170px; min-height: 48px; align-self: flex-end; padding: 10px 18px;
-        border: 2px solid var(--chip-on); border-radius: 999px; background: var(--chip-on);
-        color: var(--chip-on-ink); font-family: var(--cute-font); font-size: 16.5px; cursor: pointer;
-        box-shadow: 0 4px 12px rgba(240,101,149,.3); }
-      .pw-calib-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
-      .pw-calib-btn:focus-visible { outline: 3px solid rgba(255,143,171,.55); outline-offset: 2px; }
-      .pw-calib-diff { margin-top: 10px !important; color: var(--ink) !important; font-size: 14.5px !important; }
-      .pw-calib-diff b { color: var(--accent); }
-      .pw-calib-status { margin-top: 8px !important; font-weight: 700; }
-      .pw-calib-status.is-ok { color: #1e7d4f !important; }
-      .pw-calib-status.is-err { color: #dc2626 !important; }
       .pw-save-status { flex-basis: 100%; margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
       .pw-save-status.is-warn { color: var(--accent); font-weight: 700; }
+      .pw-save-status[hidden] { display: none; }
       .pw-cards { display: grid; gap: 12px; margin-top: 14px; }
       .pw-card { border: 2px solid var(--line); border-radius: 20px; background: var(--card); padding: 13px 16px 14px; }
       .pw-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 14px; }
@@ -2987,7 +2963,6 @@
       /* ===== 战力排版优化：卡片双列、来源双列、说明去重、属性带色点 ===== */
       .pw-simple-hero { display: flex; flex-wrap: wrap; align-items: baseline;
         justify-content: center; gap: 2px 14px; padding: 14px 14px 12px; }
-      .pw-simple-hero .pw-simple-tip { flex-basis: 100%; }
       .pw-card { scroll-margin-top: 14px; }
       .pw-card-head h3::before { content: ""; display: inline-block; width: 9px; height: 9px;
         border-radius: 50%; background: var(--src, var(--accent)); margin-right: 8px; }
@@ -3061,7 +3036,6 @@
       }
       @media (max-width: 720px) {
         .pw-simple-hero { padding: 12px 12px 10px; }
-        .pw-simple-tip { font-size: 13px; }
         .pw-breakdown { margin-top: 11px; }
         .pw-row { min-height: 42px; grid-template-columns: 72px minmax(0, 1fr) auto; }
         .pw-cards { gap: 10px; margin-top: 11px; }
@@ -3370,20 +3344,8 @@
           <div class="pw-simple-hero">
             <span class="power-hero-label">合计估算</span>
             <b class="power-hero-total" id="pwSimpleTotal">0</b>
-            <p class="pw-simple-tip">下面填各来源的总加成，这里自动加。没填的按 0 算，忍者加成按估算计入合计。</p>
-            <p class="pw-save-status" id="pwSaveStatus" role="status">填的数会自动保存到这台设备 · 换设备不会跟过去</p>
+            <p class="pw-save-status" id="pwSaveStatus" role="status" hidden></p>
           </div>
-          <div class="pw-calib" id="pwCalib">
-            <h3>自愿上传校准</h3>
-            <p>填游戏里的实际战力，点按钮才会上传：只上传下面各来源填的数字、五星S开关、这里的估算和你填的实际战力，用来把估算校准得更准。不上传账号、昵称和截图，不点按钮就不会上传。</p>
-            <div class="pw-calib-row">
-              <label for="pwActualPower"><span>游戏里的实际战力</span><input type="number" id="pwActualPower" min="0" step="any" inputmode="decimal" placeholder="照游戏里填" aria-label="游戏里的实际战力" /></label>
-              <button type="button" class="pw-calib-btn" id="pwCalibBtn" disabled>自愿上传校准</button>
-            </div>
-            <p class="pw-calib-diff" id="pwCalibDiff" role="status">先填实际战力，这里会算估算差了百分之几。</p>
-            <p class="pw-calib-status" id="pwCalibStatus" role="status" aria-live="polite"></p>
-          </div>
-
           <div class="pw-breakdown">
             <div class="pw-breakdown-head"><h3>战力来源</h3><p>从高到低排 · 右边是占合计的比例 · 点一行去填</p></div>
             <div class="pw-stack" aria-hidden="true"><i class="pw-seg src-accessory" data-pw-seg="accessory"></i><i class="pw-seg src-equip" data-pw-seg="equip"></i><i class="pw-seg src-magatama" data-pw-seg="magatama"></i><i class="pw-seg src-scroll" data-pw-seg="scroll"></i><i class="pw-seg src-title" data-pw-seg="title"></i><i class="pw-seg src-artifact" data-pw-seg="artifact"></i><i class="pw-seg src-ninja" data-pw-seg="ninja"></i><i class="pw-seg src-rencang" data-pw-seg="rencang"></i><i class="pw-seg src-element" data-pw-seg="element"></i><i class="pw-seg src-ninja-element" data-pw-seg="ninjaElement"></i><i class="pw-seg src-summon" data-pw-seg="summon"></i><i class="pw-seg src-talent" data-pw-seg="talent"></i><i class="pw-seg src-bond" data-pw-seg="bond"></i><i class="pw-seg src-insight" data-pw-seg="insight"></i><i class="pw-seg src-charm" data-pw-seg="charm"></i><i class="pw-seg src-percent" data-pw-seg="percent"></i></div>
@@ -5908,7 +5870,9 @@
         var pwUnknownData = {};
         function setPwSaveStatus(text, warn) {
           if (!pwSaveStatusEl) return;
-          pwSaveStatusEl.textContent = text;
+          /* 合计下面的小字已删：平时不显示，只有存不住等警告才露出来 */
+          pwSaveStatusEl.textContent = warn ? text : "";
+          pwSaveStatusEl.hidden = !warn;
           pwSaveStatusEl.classList.toggle("is-warn", !!warn);
         }
         function pwInputs() {
@@ -6138,99 +6102,6 @@
           savePower(true);
         });
         render();
-      })();
-    </script>
-    <script>
-      /* 自愿上传校准：只有点了按钮才发。不上传账号/昵称/截图，
-         只发各来源填的数字、五星S开关、估算和实际战力。
-         接口没通就如实说没发出去，不假装成功 */
-      (function () {
-        var actualEl = document.getElementById("pwActualPower");
-        var btn = document.getElementById("pwCalibBtn");
-        var diffEl = document.getElementById("pwCalibDiff");
-        var statusEl = document.getElementById("pwCalibStatus");
-        var totalEl = document.getElementById("pwSimpleTotal");
-        var section = document.getElementById("power");
-        if (!actualEl || !btn || !diffEl || !totalEl || !section) return;
-        var fmtNum = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
-        var lastSent = "";
-        function estimated() {
-          var v = parseFloat(String(totalEl.textContent).replace(/,/g, ""));
-          return isFinite(v) && v > 0 ? v : 0;
-        }
-        function actual() {
-          var v = parseFloat(actualEl.value);
-          return isFinite(v) && v > 0 ? v : 0;
-        }
-        function collectInputs() {
-          var out = {};
-          Array.prototype.slice.call(section.querySelectorAll(".pw-input")).forEach(function (input) {
-            if (!input.id || input.value === "") return;
-            var v = parseFloat(input.value);
-            if (isFinite(v)) out[input.id] = v;
-          });
-          return out;
-        }
-        function sync() {
-          var est = estimated(), act = actual();
-          var inputs = collectInputs();
-          var ready = est > 0 && act > 0 && Object.keys(inputs).length > 0;
-          btn.disabled = !ready;
-          if (!act) {
-            diffEl.textContent = "先填实际战力，这里会算估算差了百分之几。";
-          } else if (!est) {
-            diffEl.textContent = "下面各来源还没填，估算还是 0，先填完再校准。";
-          } else {
-            var diff = est - act;
-            var pct = diff / act * 100;
-            diffEl.innerHTML = "估算 <b>" + fmtNum.format(est) + "</b> · 实际 <b>" +
-              fmtNum.format(act) + "</b> · 差 <b>" +
-              (diff > 0 ? "多 " : diff < 0 ? "少 " : "") + fmtNum.format(Math.abs(diff)) +
-              "（" + (pct > 0 ? "+" : "") + pct.toFixed(2) + "%）</b>";
-          }
-        }
-        section.addEventListener("input", sync);
-        section.addEventListener("change", sync);
-        btn.addEventListener("click", function () {
-          var est = estimated(), act = actual(), inputs = collectInputs();
-          if (!(est > 0 && act > 0 && Object.keys(inputs).length)) { sync(); return; }
-          var fiveStar = document.getElementById("pwFiveStar");
-          var payload = {
-            actual_power: act,
-            estimated_power: est,
-            five_star_s: !!(fiveStar && fiveStar.checked),
-            inputs: inputs,
-            version: "pink-space",
-            source: "pink-space"
-          };
-          var sig = JSON.stringify(payload);
-          if (sig === lastSent) {
-            statusEl.className = "pw-calib-status is-ok";
-            statusEl.textContent = "这一组刚才已经上传过啦，改了数再上传。";
-            return;
-          }
-          btn.disabled = true;
-          btn.textContent = "上传中…";
-          statusEl.className = "pw-calib-status";
-          statusEl.textContent = "";
-          fetch("https://pojia-agent-api.onrender.com/v1/luaug/calibration", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: sig
-          }).then(function (r) {
-            if (!r.ok) throw new Error(String(r.status));
-            lastSent = sig;
-            statusEl.className = "pw-calib-status is-ok";
-            statusEl.textContent = "✓ 已上传，谢谢你帮忙校准！";
-          }).catch(function () {
-            statusEl.className = "pw-calib-status is-err";
-            statusEl.textContent = "没发出去，检查网络再点一次哦。填的数还留在这台设备上。";
-          }).finally(function () {
-            btn.textContent = "自愿上传校准";
-            sync();
-          });
-        });
-        sync();
       })();
     </script>
     <script>
