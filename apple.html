@@ -5600,7 +5600,7 @@
           fetch("https://pojia-agent-api.onrender.com/v1/luaug/feedback", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: value, version: "pink-space" })
+            body: JSON.stringify({ text: value, version: "2.2.4" })
           }).then(function (r) {
             if (!r.ok) throw new Error(String(r.status));
             done.classList.add("show");
