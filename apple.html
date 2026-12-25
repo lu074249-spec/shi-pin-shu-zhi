@@ -5159,7 +5159,7 @@ body { padding-bottom: calc(128px + max(env(safe-area-inset-bottom, 0px), var(--
               </button>
               <button type="button" class="my-row" data-my-action="update" id="myUpdateRow">
                 <span class="my-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.7 6.3A8 8 0 1 0 20 13h-2.2a5.8 5.8 0 1 1-1.7-4.6L13.6 11H20V4.6z"/></svg></span>
-                <span class="my-main"><span class="my-title">检查更新</span><span class="my-sub" id="myUpdateSub">看看有没有新版本 · 当前 v2.2.7</span></span>
+                <span class="my-main"><span class="my-title">检查更新</span><span class="my-sub" id="myUpdateSub">看看有没有新版本 · 当前 v2.2.8</span></span>
                 <span class="my-chev" aria-hidden="true">›</span>
               </button>
               <button type="button" class="my-row" data-my-action="clear-cache" id="myClearCacheRow">
@@ -5360,7 +5360,7 @@ body { padding-bottom: calc(128px + max(env(safe-area-inset-bottom, 0px), var(--
           <div class="download-text">
             <h2>安卓软件下载</h2>
           </div>
-          <a class="download-btn" href="https://github.com/lu074249-spec/LUAUG-releases/releases/download/v2.2.7/LUAUG.apk">下载安卓版 ↓</a>
+          <a class="download-btn" href="https://github.com/lu074249-spec/LUAUG-releases/releases/download/v2.2.8/LUAUG.apk">下载安卓版 ↓</a>
         </div>
       </section>
       <section aria-label="苹果手机添加到主屏幕" id="iosCard">
@@ -8640,7 +8640,7 @@ body { padding-bottom: calc(128px + max(env(safe-area-inset-bottom, 0px), var(--
             activeUploader = window.LuaugUploadStop.createUploader();
             activeUploader.enqueue({
               url: "https://pojia-agent-api.onrender.com/v1/luaug/feedback",
-              body: { text: value, version: "2.2.7" }
+              body: { text: value, version: "2.2.8" }
             }).then(function (r) {
               if (r && r.discarded) {
                 hint.textContent = "已停止发送，这次内容没有发出去。写好的字还留着。";
@@ -8665,7 +8665,7 @@ body { padding-bottom: calc(128px + max(env(safe-area-inset-bottom, 0px), var(--
             fetch("https://pojia-agent-api.onrender.com/v1/luaug/feedback", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ text: value, version: "2.2.7", complete: true })
+              body: JSON.stringify({ text: value, version: "2.2.8", complete: true })
             }).then(function (r) {
               if (!r.ok) throw new Error(String(r.status));
               done.classList.add("show");
@@ -12701,8 +12701,8 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
 
       (function () {
         var SET_KEY = "luaug-my-settings-v1";
-        var CURRENT_VERSION = "2.2.7";
-        var CURRENT_VERSION_CODE = 30;
+        var CURRENT_VERSION = "2.2.8";
+        var CURRENT_VERSION_CODE = 31;
         window.__LUAUG_CURRENT_VERSION_CODE__ = CURRENT_VERSION_CODE;
 
         var TABS = [
