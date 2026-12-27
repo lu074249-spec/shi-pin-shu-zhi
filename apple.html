@@ -1425,6 +1425,11 @@ h2 { font-size: 20px; }
         color: #a87a8f; font-size: 12px; line-height: 1.6;
         letter-spacing: 0.04em; font-variant-numeric: tabular-nums;
       }
+.my-calib-note {
+        margin: 2px 0 0; text-align: center;
+        color: #c9a9ba; font-size: 10px; line-height: 1.6;
+        letter-spacing: 0.04em; opacity: 0.75;
+      }
 .feedback-overlay {
         position: fixed; inset: 0; z-index: 10002;
         display: none; align-items: center; justify-content: center;
@@ -3921,7 +3926,8 @@ html[data-custom-bg="on"][data-custom-bg-tone="dark"] {
         --accent: #ffb3c8 !important; --accent-soft: rgba(255, 143, 171, 0.3) !important;
         --bg: var(--glass-soft) !important;
       }
-html[data-custom-bg="on"][data-custom-bg-tone="dark"] .page-foot-note {
+html[data-custom-bg="on"][data-custom-bg-tone="dark"] .page-foot-note,
+      html[data-custom-bg="on"][data-custom-bg-tone="dark"] .my-calib-note {
         color: #ffffff !important;
       }
 .feedback-stop {
@@ -4060,7 +4066,8 @@ html[data-my-font-color] :is(.calc label.field, .calc div.field,
           .cell-label, section[id] > h2 .h2-note) {
         color: var(--my-font-muted);
       }
-html[data-my-font-color] .page-foot-note, html[data-custom-bg="on"][data-my-font-color] .page-foot-note {
+html[data-my-font-color] .page-foot-note, html[data-custom-bg="on"][data-my-font-color] .page-foot-note,
+      html[data-my-font-color] .my-calib-note, html[data-custom-bg="on"][data-my-font-color] .my-calib-note {
         color: var(--my-font-muted) !important;
       }
 html[data-my-arrow-color] details.ninja-pick summary::after {
@@ -5315,7 +5322,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
       </section>
 
       <section id="ninja-inherit" data-group="ninja">
-        <h2 class="h2-with-note">忍具继承<span class="h2-note">同部位究 · 只继承到下一相邻段</span><button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
+        <h2 class="h2-with-note">忍具继承<button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
         <div class="panel calc">
           <div class="attr-filters">
             <div class="attr-filter-row">
@@ -5341,13 +5348,13 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                 <span class="chips" id="njNewLevelChips" role="group" aria-label="新究忍具装备等级，锁定下一相邻段"></span>
               </div>
               <div class="calc-selectors" style="margin-top:12px">
-                <div class="field">继承折损（估算，可改）<select id="njDrop" aria-label="继承折损级数"></select></div>
+                <div class="field">继承折损<select id="njDrop" aria-label="继承折损级数"></select></div>
               </div>
             </div>
           </div>
           <div class="calc-selectors" style="margin-top:12px">
-            <label class="field">继承消耗 · 高级忍具精华<input type="number" id="njInheritEssence" step="1" min="0" inputmode="numeric" placeholder="游戏里显示多少填多少" /></label>
-            <label class="field">继承消耗 · 符石<input type="number" id="njInheritStone" step="1" min="0" inputmode="numeric" placeholder="游戏里显示多少填多少" /></label>
+            <label class="field">继承消耗 · 高级忍具精华<input type="number" id="njInheritEssence" step="1" min="0" inputmode="numeric" /></label>
+            <label class="field">继承消耗 · 符石<input type="number" id="njInheritStone" step="1" min="0" inputmode="numeric" /></label>
           </div>
           <div class="kmc-result-wrap">
             <div class="kmc-summary" id="njResult" role="status"></div>
@@ -5356,7 +5363,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
       </section>
 
       <section id="ninja-enhance-mat" data-group="ninja">
-        <h2 class="h2-with-note">忍具强化材料计算<span class="h2-note">忍具之尘 · 符石</span><button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
+        <h2 class="h2-with-note">忍具强化材料计算<button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
         <div class="panel calc">
           <div class="attr-filters">
             <div class="attr-filter-row">
@@ -5378,8 +5385,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             <div class="field">目标等级<select id="njMatTar" aria-label="目标强化等级"></select></div>
           </div>
           <div class="result">
-            <div class="box"><span>忍具之尘</span><b id="njMatDust">0</b></div>
-            <div class="box"><span>符石</span><b id="njMatStone">0</b></div>
+            <div class="box"><span>忍具之尘</span><b id="njMatDust">—</b></div>
+            <div class="box"><span>符石</span><b id="njMatStone">—</b></div>
           </div>
           <div class="nj-compare" aria-label="旧忍具和新忍具数值对比">
             <div class="nj-cmp-stages">
@@ -5388,13 +5395,13 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               <div class="field">新阶段<select id="njCmpNewLevel" aria-label="新忍具阶段"></select></div>
             </div>
             <div class="nj-compare-head"><span>数值对比</span><span>旧忍具</span><span>新忍具</span><span>差多少</span></div>
-            <div class="nj-compare-row"><span>强化等级</span><input type="number" step="1" inputmode="numeric" placeholder="0~30" data-nj-cmp="cmpOld0" aria-label="旧忍具强化等级" /><input type="number" step="1" inputmode="numeric" placeholder="0~30" data-nj-cmp="cmpNew0" aria-label="新忍具强化等级" /><b class="nj-cmp-diff" id="njCmpDiff0">—</b></div>
-            <div class="nj-compare-row"><span>生命</span><input type="number" step="1" inputmode="numeric" placeholder="2,615~68,587" data-nj-cmp="cmpOld1" aria-label="旧忍具生命" /><input type="number" step="1" inputmode="numeric" placeholder="2,929~78,911" data-nj-cmp="cmpNew1" aria-label="新忍具生命" /><b class="nj-cmp-diff" id="njCmpDiff1">—</b></div>
-            <div class="nj-compare-row"><span>攻击</span><input type="number" step="1" inputmode="numeric" placeholder="9,155~240,082" data-nj-cmp="cmpOld2" aria-label="旧忍具攻击" /><input type="number" step="1" inputmode="numeric" placeholder="10,253~276,228" data-nj-cmp="cmpNew2" aria-label="新忍具攻击" /><b class="nj-cmp-diff" id="njCmpDiff2">—</b></div>
-            <div class="nj-compare-row"><span>防御</span><input type="number" step="1" inputmode="numeric" placeholder="0~0" data-nj-cmp="cmpOld3" aria-label="旧忍具防御" /><input type="number" step="1" inputmode="numeric" placeholder="0~0" data-nj-cmp="cmpNew3" aria-label="新忍具防御" /><b class="nj-cmp-diff" id="njCmpDiff3">—</b></div>
-            <div class="nj-compare-row"><span>暴击</span><input type="number" step="1" inputmode="numeric" placeholder="1,525~40,001" data-nj-cmp="cmpOld4" aria-label="旧忍具暴击" /><input type="number" step="1" inputmode="numeric" placeholder="1,708~46,024" data-nj-cmp="cmpNew4" aria-label="新忍具暴击" /><b class="nj-cmp-diff" id="njCmpDiff4">—</b></div>
-            <div class="nj-compare-row"><span>抗暴</span><input type="number" step="1" inputmode="numeric" placeholder="0~0" data-nj-cmp="cmpOld5" aria-label="旧忍具抗暴" /><input type="number" step="1" inputmode="numeric" placeholder="0~0" data-nj-cmp="cmpNew5" aria-label="新忍具抗暴" /><b class="nj-cmp-diff" id="njCmpDiff5">—</b></div>
-            <p class="nj-compare-note" id="njCmpNote">旧、新都填强化数值，下限是基础值、上限是满强化，差多少自动算，涨红跌绿。</p>
+            <div class="nj-compare-row"><span>强化等级</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld0" aria-label="旧忍具强化等级" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew0" aria-label="新忍具强化等级" /><b class="nj-cmp-diff" id="njCmpDiff0">—</b></div>
+            <div class="nj-compare-row"><span>生命</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld1" aria-label="旧忍具生命" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew1" aria-label="新忍具生命" /><b class="nj-cmp-diff" id="njCmpDiff1">—</b></div>
+            <div class="nj-compare-row"><span>攻击</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld2" aria-label="旧忍具攻击" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew2" aria-label="新忍具攻击" /><b class="nj-cmp-diff" id="njCmpDiff2">—</b></div>
+            <div class="nj-compare-row"><span>防御</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld3" aria-label="旧忍具防御" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew3" aria-label="新忍具防御" /><b class="nj-cmp-diff" id="njCmpDiff3">—</b></div>
+            <div class="nj-compare-row"><span>暴击</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld4" aria-label="旧忍具暴击" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew4" aria-label="新忍具暴击" /><b class="nj-cmp-diff" id="njCmpDiff4">—</b></div>
+            <div class="nj-compare-row"><span>抗暴</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld5" aria-label="旧忍具抗暴" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew5" aria-label="新忍具抗暴" /><b class="nj-cmp-diff" id="njCmpDiff5">—</b></div>
+            <p class="nj-compare-note" id="njCmpNote">填基础数值</p>
           </div>
           <details>
             <summary>每级明细</summary>
@@ -5425,10 +5432,10 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         var NJ_QUALITIES = ["普通", "优秀", "精良", "传说", "传说·究"];
         var NJ_SAVE_KEY = "luaug-ninja-inherit-v1";
         var nj = {
-          part: 1, oldLevel: 150, oldEnhance: 30, newLevel: 160, drop: 5,
+          part: 1, oldLevel: 150, oldEnhance: "", newLevel: 160, drop: 5,
           essence: "", stone: "",
           matLevel: 160, matQuality: 4, matPart: 1,
-          matCur: 0, matTar: 30,
+          matCur: "", matTar: "", enhanceBlankV1: 1,
           cmpPart: 1, cmpOldLevel: 150, cmpNewLevel: 160,
           cmpOld0: "", cmpOld1: "", cmpOld2: "",
           cmpOld3: "", cmpOld4: "", cmpOld5: "",
@@ -5535,14 +5542,18 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           nj.part = Math.max(1, Math.min(partMax, Math.round(nj.part) || 1));
           nj.matPart = Math.max(1, Math.min(njPartMax(nj.matLevel),
             Math.round(nj.matPart) || 1));
-          nj.oldEnhance = Math.max(0, Math.min(njMaxEnhance(nj.oldLevel),
-            Math.round(nj.oldEnhance) || 0));
+          nj.oldEnhance = nj.oldEnhance === "" || nj.oldEnhance == null ? ""
+            : Math.max(0, Math.min(njMaxEnhance(nj.oldLevel),
+              Math.round(nj.oldEnhance) || 0));
           nj.drop = Math.max(0, Math.min(30, Math.round(nj.drop) || 0));
           nj.matQuality = Math.max(0, Math.min(4, Math.round(nj.matQuality) || 0));
           var matMax = njMaxEnhance(nj.matLevel);
-          nj.matCur = Math.max(0, Math.min(matMax, Math.round(nj.matCur) || 0));
-          nj.matTar = Math.max(nj.matCur, Math.min(matMax,
-            Math.round(nj.matTar) || 0));
+          nj.matCur = nj.matCur === "" || nj.matCur == null ? ""
+            : Math.max(0, Math.min(matMax, Math.round(nj.matCur) || 0));
+          nj.matTar = nj.matTar === "" || nj.matTar == null ? ""
+            : Math.max(0, Math.min(matMax, Math.round(nj.matTar) || 0));
+          if (nj.matCur !== "" && nj.matTar !== "" && nj.matTar < nj.matCur)
+            nj.matTar = nj.matCur;
           if (NJ_LEVELS.indexOf(nj.cmpOldLevel) === -1) nj.cmpOldLevel = 150;
           if (NJ_LEVELS.indexOf(nj.cmpNewLevel) === -1) nj.cmpNewLevel = 160;
           var cmpPartMax = Math.min(njPartMax(nj.cmpOldLevel),
@@ -5566,6 +5577,10 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               Object.keys(nj).forEach(function (k) {
                 if (saved[k] != null) nj[k] = saved[k];
               });
+              if (!saved.enhanceBlankV1) {
+                nj.oldEnhance = ""; nj.matCur = ""; nj.matTar = "";
+                nj.enhanceBlankV1 = 1;
+              }
             }
           } catch (e) {}
           njNormalize();
@@ -5591,17 +5606,23 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             box.appendChild(btn);
           });
         }
-        function njSelect(id, max, current, suffix) {
+        function njSelect(id, max, current, suffix, placeholder) {
           var sel = njEl(id);
           if (!sel) return;
           sel.innerHTML = "";
+          if (placeholder) {
+            var ph = document.createElement("option");
+            ph.value = "";
+            ph.textContent = "请选择";
+            sel.appendChild(ph);
+          }
           for (var i = 0; i <= max; i++) {
             var o = document.createElement("option");
             o.value = i;
             o.textContent = suffix ? i + suffix : "+" + i + " 级";
             sel.appendChild(o);
           }
-          sel.value = current;
+          sel.value = current == null ? "" : current;
         }
         function njDiffRow(label, diff) {
           var val = diff > 0
@@ -5624,9 +5645,12 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         function njRenderResult() {
           if (nj.newLevel == null) {
             njEl("njResult").innerHTML = njSeg("不能继承",
-              nj.oldLevel + "级究没有下一段",
-              '<div class="kmc-seg-text">' + nj.oldLevel +
-              "级究已经是最高段，没有下一段，不能再往上继承。</div>");
+              nj.oldLevel + "级究没有下一段", "");
+            return;
+          }
+          if (nj.oldEnhance === "") {
+            njEl("njResult").innerHTML = njSeg("选强化等级",
+              "旧究忍具", "");
             return;
           }
           var oldPower = njPower(nj.oldLevel, nj.part, nj.oldEnhance);
@@ -5643,7 +5667,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           if (nj.newLevel < nj.oldLevel) {
             segs.push(njSeg("不能继承", nj.oldLevel + "级究不能继承到" +
               nj.newLevel + "级究",
-              '<div class="kmc-seg-text">只能直接强化新忍具。</div>'));
+              ""));
             segs.push(njSeg("直接强化到 +" + directTarget + " 级",
               directLv === -1 ? "拉满" : "不掉战力",
               njDiffRow("战力",
@@ -5655,14 +5679,18 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             var inhPower = njPower(nj.newLevel, nj.part, inheritedLv);
             var essence = Math.max(0, Math.floor(Number(nj.essence) || 0));
             var inhStone = Math.max(0, Math.floor(Number(nj.stone) || 0));
+            /* 继承消耗高级忍具精华和符石一起显示、一起算进总消耗；
+               没填的那项显示 —，不冒充 0，填了按填的数算。 */
+            var essenceFilled =
+              String(nj.essence == null ? "" : nj.essence).trim() !== "";
+            var stoneFilled =
+              String(nj.stone == null ? "" : nj.stone).trim() !== "";
             var inhRows = njDiffRow("战力",
-              Math.round(inhPower) - Math.round(oldPower));
-            if (essence || inhStone) {
-              inhRows += '<div class="kmc-seg-row"><span>继承消耗</span><b>' +
-                (essence ? "高级忍具精华 " + njFmt(essence) : "") +
-                (essence && inhStone ? "、" : "") +
-                (inhStone ? "符石 " + njFmt(inhStone) : "") + "</b></div>";
-            }
+              Math.round(inhPower) - Math.round(oldPower)) +
+              '<div class="kmc-seg-row"><span>继承消耗</span><b>' +
+              "高级忍具精华 " + (essenceFilled ? njFmt(essence) : "—") +
+              "、符石 " + (stoneFilled ? njFmt(inhStone) : "—") +
+              "</b></div>";
             segs.push(njSeg("继承后 +" + inheritedLv + " 级",
               nj.drop ? "折损 " + nj.drop + " 级" : "不折损", inhRows));
             var targetLv = -1;
@@ -5683,7 +5711,14 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                 Math.round(oldPower)) +
               (finalLv > inheritedLv
                 ? njMatRow("再强化材料", furtherCost[0], furtherCost[1])
-                : '<div class="kmc-seg-text">不用再强化，战力也不掉。</div>')));
+                : "") +
+              /* 总消耗把继承消耗也算上：精华按填的数，符石 =
+                 继承符石 + 再强化符石，忍具之尘只有再强化的。 */
+              '<div class="kmc-seg-row"><span>继承+再强化总消耗</span><b>' +
+              "高级忍具精华 " + (essenceFilled ? njFmt(essence) : "—") +
+              "、忍具之尘 " + njFmt(furtherCost[0]) +
+              "、符石 " + njFmt(inhStone + furtherCost[1]) +
+              "</b></div>")); 
             var directCost2 = njCostSum(nj.newLevel, 4, nj.part, 0, finalLv);
             var extraDust = directCost2[0] - furtherCost[0];
             var extraStone = directCost2[1] - furtherCost[1] - inhStone;
@@ -5692,11 +5727,18 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               njMatRow("材料总消耗", directCost2[0], directCost2[1]) +
               '<div class="kmc-seg-row"><span>比继承多耗</span><b>忍具之尘 ' +
               njFmt(extraDust) + "、符石 " + njFmt(extraStone) +
+              (essence ? "、高级忍具精华 少耗 " + njFmt(essence) : "") +
               "</b></div>"));
           }
           njEl("njResult").innerHTML = segs.join("");
         }
         function njRenderMat() {
+          if (nj.matCur === "" || nj.matTar === "") {
+            njEl("njMatDust").textContent = "—";
+            njEl("njMatStone").textContent = "—";
+            njEl("njMatDetail").innerHTML = "";
+            return;
+          }
           var series = NJ_DATA.cost[nj.matLevel + "|" + nj.matQuality + "|" +
             njCat(nj.matPart)] || [];
           var dust = 0, stone = 0, rows = "";
@@ -5720,7 +5762,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         }
         /* 数值对比：旧忍具 / 新忍具填数值，差多少 = 新 - 旧，涨红跌绿。
            新旧两边规则完全一致：各自按所选阶段 + 部位的基础值~满强化
-           上限锁死（同饰品填数值），框里占位字就是这一格的基础值~上限，
+           上限锁死（同饰品填数值），框里不写区间、打开为空，
            超上限立刻锁上限，低于基础值 / 空确认时锁基础值；
            换阶段 / 部位已填值重新锁进新区间。差值按锁死后的数值算，
            空确认锁基础值后差值跟着变。只改差值文字和颜色，框位置列宽不动。 */
@@ -5763,24 +5805,17 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               var rg = njCmpRange(side, idx);
               input.min = rg[0];
               input.max = rg[1];
-              input.placeholder = njFmt(rg[0]) + "~" + njFmt(rg[1]);
+              input.placeholder = "";
+              input.removeAttribute("title");
               input.setAttribute("aria-label",
-                (side === "old" ? "旧忍具" : "新忍具") + NJ_CMP_LABELS[idx] +
-                "，范围 " + njFmt(rg[0]) + " 到 " + njFmt(rg[1]));
-              input.title = (side === "old" ? "旧" : "新") +
-                (side === "old" ? nj.cmpOldLevel : nj.cmpNewLevel) +
-                "级究·" + NJ_PARTS[nj.cmpPart] + " " + NJ_CMP_LABELS[idx] +
-                " " + njFmt(rg[0]) + "~" + njFmt(rg[1]);
+                (side === "old" ? "旧忍具" : "新忍具") + NJ_CMP_LABELS[idx]);
               /* 换阶段 / 部位后已填值已在 njNormalize 锁进新区间
                  （基础值~满强化上限），这里直接同步显示，聚焦中的框也一样锁。 */
               var stateVal = nj[key] == null ? "" : String(nj[key]);
               if (input.value !== stateVal) input.value = stateVal;
             });
           var cmpNote = njEl("njCmpNote");
-          if (cmpNote) cmpNote.textContent =
-            "旧" + nj.cmpOldLevel + "级究·" + NJ_PARTS[nj.cmpPart] +
-            " / 新" + nj.cmpNewLevel + "级究·" + NJ_PARTS[nj.cmpPart] +
-            "，填强化数值，下限是基础值、上限是满强化，按各自阶段锁死，差多少自动算，涨红跌绿。";
+          if (cmpNote) cmpNote.textContent = "填基础数值";
           for (var i = 0; i < 6; i++) {
             var diffEl = njEl("njCmpDiff" + i);
             if (!diffEl) continue;
@@ -5833,7 +5868,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                   disabled: true,
                   title: "锁定下一相邻段：" + nj.oldLevel + "→" + nj.newLevel }],
             nj.newLevel, function () { njChanged(); });
-          njSelect("njOldEnhance", njMaxEnhance(nj.oldLevel), nj.oldEnhance);
+          njSelect("njOldEnhance", njMaxEnhance(nj.oldLevel), nj.oldEnhance, null, true);
           njSelect("njDrop", 30, nj.drop, " 级");
           njChips("njMatLevelChips",
             NJ_LEVELS.map(function (lv) {
@@ -5847,8 +5882,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             NJ_PARTS.slice(1, njPartMax(nj.matLevel) + 1).map(function (name, i) {
               return { value: i + 1, label: name };
             }), nj.matPart, function (v) { njSetPart(v); });
-          njSelect("njMatCur", njMaxEnhance(nj.matLevel), nj.matCur);
-          njSelect("njMatTar", njMaxEnhance(nj.matLevel), nj.matTar);
+          njSelect("njMatCur", njMaxEnhance(nj.matLevel), nj.matCur, null, true);
+          njSelect("njMatTar", njMaxEnhance(nj.matLevel), nj.matTar, null, true);
           njRenderResult();
           njRenderMat();
           njRenderCmp();
@@ -5863,7 +5898,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         }
         function njChanged() { njNormalize(); njSave(); njRender(); }
         njEl("njOldEnhance").addEventListener("change", function (e) {
-          nj.oldEnhance = Number(e.target.value); njChanged();
+          nj.oldEnhance = e.target.value === "" ? "" : Number(e.target.value);
+          njChanged();
         });
         njEl("njDrop").addEventListener("change", function (e) {
           nj.drop = Number(e.target.value); njChanged();
@@ -5888,12 +5924,14 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             });
           });
         njEl("njMatCur").addEventListener("change", function (e) {
-          nj.matCur = Number(e.target.value);
-          if (nj.matTar < nj.matCur) nj.matTar = nj.matCur;
+          nj.matCur = e.target.value === "" ? "" : Number(e.target.value);
+          if (nj.matCur !== "" && nj.matTar !== "" && nj.matTar < nj.matCur)
+            nj.matTar = nj.matCur;
           njChanged();
         });
         njEl("njMatTar").addEventListener("change", function (e) {
-          nj.matTar = Number(e.target.value); njChanged();
+          nj.matTar = e.target.value === "" ? "" : Number(e.target.value);
+          njChanged();
         });
         ["input", "change"].forEach(function (ev) {
           njEl("njCmpPart").addEventListener(ev, function (e) {
@@ -5954,7 +5992,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
     </script>
 
       <section id="ninja-suit" data-group="ninja">
-        <h2 class="h2-with-note"><span id="suitTitleText">套装查询</span><span class="h2-note" id="suitTitleNote">20 套 · 六件套组成件与套装技能</span><button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
+        <h2 class="h2-with-note"><span id="suitTitleText">套装查询</span><button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
         <div class="panel calc">
           <div class="suit-controls">
             <div class="suit-kind" role="group" aria-label="选择套装或者挂件">
@@ -5972,7 +6010,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
       </section>
 
       <section id="ninja-attr" data-group="ninja">
-        <h2 class="h2-with-note">属性攻击查询<span class="h2-note">火 · 水 · 风 · 雷 · 土</span><button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
+        <h2 class="h2-with-note">属性攻击查询<button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
         <div class="panel calc">
           <div class="attr-filters">
             <div class="attr-filter-row">
@@ -6001,11 +6039,11 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
       </section>
 
       <section id="ninja-skill" data-group="ninja">
-        <h2 class="h2-with-note">忍具自带技能<span class="h2-note">单件技能 · 套装技能在上面套装查询里选套装 / 挂件</span><button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
+        <h2 class="h2-with-note">忍具自带技能<button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
         <div class="panel calc">
           <div class="ninja-three">
             <div class="ninja-box">
-              <h3><span class="ninja-step">1</span> 选等级、部位、品质</h3>
+              <h3><span class="ninja-step">1</span> 等级、部位、品质</h3>
               <details class="ninja-pick">
                 <summary><span class="ninja-pick-label">装备等级</span><span class="ninja-pick-val" id="ninjaPickLevelVal"></span></summary>
                 <div class="ninja-pick-body"><span class="chips" id="ninjaPickLevels" role="group" aria-label="装备等级"></span></div>
@@ -6020,7 +6058,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               </details>
             </div>
             <div class="ninja-box">
-              <h3><span class="ninja-step">2</span> 选忍具名</h3>
+              <h3><span class="ninja-step">2</span> 忍具名</h3>
               <details class="ninja-pick ninja-name-pick" id="ninjaNamePick">
                 <summary><span class="ninja-pick-label">忍具名</span><span class="ninja-pick-val-wrap"><span class="ninja-pick-val" id="ninjaPickNameVal"></span><span id="ninjaPickNameQuality"></span></span></summary>
                 <div class="ninja-pick-body">
@@ -6044,7 +6082,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 
 
       <section id="recast" data-group="ninja">
-        <h2 class="h2-with-note">挂件洗练<span class="h2-note">结果仅供参考</span><button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
+        <h2 class="h2-with-note">挂件洗练<button type="button" class="back-to-nav" data-scroll-target="top" aria-label="返回顶部" title="返回顶部">↑</button></h2>
         <div class="panel calc">
           <div class="recast-controls">
             <span><span class="rc-label">部位</span><span class="chips" id="rcPartChips" role="group" aria-label="部位"></span></span>
@@ -6059,12 +6097,12 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             </div>
             <div class="rc-exp-sub">
               <span id="rcExpRemain">距满级还差 <b>49</b> 级</span>
-              <span id="rcExpNext">满级后解锁第 2 栏</span>
+              <span id="rcExpNext"></span>
             </div>
           </div>
           <div class="recast-head">
             <span class="rc-title" id="rcTitle">挂件 · 140级</span>
-            <span class="rc-count">已淬炼 <b id="rcQuenchCount">0</b> 次（暴击 <b id="rcCritCount">0</b> 次） · 技能已拉 <b id="rcSkillCellCount">0</b> 格 · 已重铸 <b id="rcRecastCount">0</b> 次（重铸符 <b id="rcRecastFuCount">0</b> 张） · 点已解锁的横条选中后可单独重铸</span>
+            <span class="rc-count">已淬炼 <b id="rcQuenchCount">0</b> 次（暴击 <b id="rcCritCount">0</b> 次） · 技能已拉 <b id="rcSkillCellCount">0</b> 格 · 已重铸 <b id="rcRecastCount">0</b> 次（重铸符 <b id="rcRecastFuCount">0</b> 张）</span>
           </div>
           <div class="recast-grid" id="rcGrid" role="group" aria-label="挂件六栏属性加两个秘卷技一条一条横条两列排布，左列第1到3栏属性加秘卷技一，右列第4到6栏属性加秘卷技二，技能升级单独算，未解锁的带锁"></div>
           <p class="rc-slot-detail" id="rcSlotDetail" aria-live="polite"></p>
@@ -6442,6 +6480,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         })();
       </script>
       <p class="page-foot-note">730395450｜163975</p>
+      <p class="my-calib-note" data-group="my">数值用于校准优化</p>
       <div class="feedback-overlay" id="feedbackOverlay">
         <div class="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
           <h2 id="feedbackTitle">意见反馈</h2>
@@ -9462,13 +9501,11 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           nameQuality.textContent = "";
           if (pickedEntry) nameQuality.appendChild(qualityBadge(pickedEntry.quality));
           var nameMeta = document.getElementById("ninjaNameMeta");
-          nameMeta.textContent = pickQuality === "全部品质"
-            ? pickLevel + " 级 · " + pickPart + " · 全部品质（究→普通）"
-            : pickLevel + " 级 · " + pickPart + " · " + pickQuality + "品质";
+          nameMeta.textContent = "";
           var nameList = document.getElementById("ninjaNameList");
           nameList.textContent = "";
           if (!names.length) {
-            var emptyName = el("p", "这个等级、部位、品质下没有带自带技能的忍具，换一个选。");
+            var emptyName = el("p", "无");
             emptyName.className = "ninja-empty";
             nameList.appendChild(emptyName);
           }
@@ -9529,7 +9566,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             outImg.removeAttribute("src");
             outImg.alt = "";
             outTile.style.display = "none";
-            outMeta.textContent = "先在左边选好等级、部位、品质和忍具名。";
+            outMeta.textContent = "";
             return;
           }
           var pickedQuality = pickedEntry ? pickedEntry.quality : "";
@@ -9913,9 +9950,6 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             node.textContent = n + (k === "suit" ? " 套" : " 组");
           });
           if (titleText) titleText.textContent = cfg.title;
-          if (titleNote) titleNote.textContent = pickKind === "suit"
-            ? cur().rowsAll.length + " 套 · 六件套组成件与套装技能"
-            : cur().rowsAll.length + " 组 · 挂件组成件与套装技能";
           if (footNote) footNote.textContent = cfg.foot;
           if (qualitiesBox) qualitiesBox.setAttribute("aria-label", cfg.qualitiesLabel);
           listBox.setAttribute("aria-label", cfg.listLabel);
@@ -9996,10 +10030,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         function renderList(st, rows) {
           var qualityText = st.pickQuality === "all" ? "" : st.pickQuality + "品质 · ";
           listMeta.textContent = levelText(st.pickLevel) + " · " + qualityText +
-            "共 " + rows.length + (pickKind === "suit" ? " 套" : " 组") +
-            (rows.length > 1
-              ? (st.expanded ? "，点一套看组成件和套装技能" : "，点这一条展开选其他" + st.cfg.noun)
-              : "");
+            "共 " + rows.length + (pickKind === "suit" ? " 套" : " 组");
           listBox.textContent = "";
           if (!rows.length) {
             var empty = el("p", levelText(st.pickLevel) + "没有" + st.cfg.noun + "。");
@@ -10081,7 +10112,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           membersTitle.className = "suit-members-title";
           detail.appendChild(membersTitle);
           if (!s[4].length) {
-            var noMembers = el("p", "本地配置无组成件。");
+            var noMembers = el("p", "无组成件");
             noMembers.className = "ninja-empty";
             detail.appendChild(noMembers);
           } else {
@@ -10156,7 +10187,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             noneBox.appendChild(el("b", "无套装技能"));
             noneBox.appendChild(document.createTextNode("，"));
             noneBox.appendChild(el("b", "无属性加成"));
-            noneBox.appendChild(document.createTextNode("。这一组只有组成件本身的属性，没有凑套装的额外加成。"));
+
             detail.appendChild(noneBox);
           }
           var tiers = el("div");
@@ -10193,7 +10224,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               line.className = "suit-effect";
               if (e[0] === "skill") {
                 line.appendChild(el("b", e[1]));
-                line.appendChild(document.createTextNode(e[2] ? "：" + e[2] : "：本地配置未标注效果原文"));
+                if (e[2]) line.appendChild(document.createTextNode("：" + e[2]));
               } else {
                 line.appendChild(document.createTextNode((ATTR_NAMES[e[0]] || "属性加成") + " "));
                 line.appendChild(el("b", "+" + e[1]));
@@ -10203,14 +10234,6 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             tiers.appendChild(box);
           });
           detail.appendChild(tiers);
-          if (s[5].length && (!hasSkill || !hasAttr)) {
-            var tierNote = el("p", !hasSkill && !hasAttr
-              ? "无套装技能，无属性加成。"
-              : !hasSkill ? "无套装技能，上面只有属性加成。"
-              : "套装档位无属性加成，上面只有套装技能。");
-            tierNote.className = "suit-tier-note";
-            detail.appendChild(tierNote);
-          }
         }
 
         function render() {
@@ -11188,7 +11211,559 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           });
           var emptyHint = pwEl("pwBreakdownEmpty");
           if (emptyHint) emptyHint.hidden = others > 0;
+          calEstimated = others;
+          calSubs = subs;
+          updateSyncState();
         }
+
+        var calActualValue = 0;
+        var calEstimated = 0, calSubs = {}, calUploading = false, calUploadedSig = "";
+        function calActual() {
+          return isFinite(calActualValue) && calActualValue > 0 ? calActualValue : 0;
+        }
+        /* 识别那边读写总战力走这里, 页面上不留任何控件 */
+        window.__LUAUG_BATTLE_POWER__ = {
+          get: function () { return calActualValue; },
+          set: function (v) {
+            var n = parseFloat(v);
+            calActualValue = isFinite(n) && n > 0 ? n : 0;
+            updateSyncState();
+          }
+        };
+        function calRound(n) { return Math.round(n * 10) / 10; }
+        /* 战力估算数据同步: 栏位名编码成 f1..f68 再发, 服务器收到后
+           按同一张表还原成正常栏位名保存。数值本身不改。 */
+        var PW_SYNC_FIELD_IDS = [
+            "pwEquipLife",
+            "pwEquipAtk",
+            "pwEquipDef",
+            "pwMagatamaLife",
+            "pwMagatamaAtk",
+            "pwMagatamaDef",
+            "pwScrollLife",
+            "pwScrollAtk",
+            "pwScrollDef",
+            "pwTitleLife",
+            "pwTitleAtk",
+            "pwTitleDef",
+            "pwArtifactLife",
+            "pwArtifactAtk",
+            "pwArtifactDef",
+            "pwSummonLife",
+            "pwSummonAtk",
+            "pwSummonDef",
+            "pwTalentLife",
+            "pwTalentAtk",
+            "pwTalentDef",
+            "pwBondLife",
+            "pwBondAtk",
+            "pwBondDef",
+            "pwInsightLife",
+            "pwInsightAtk",
+            "pwInsightDef",
+            "pwCharmLife",
+            "pwCharmAtk",
+            "pwCharmDef",
+            "pwPercentAtk",
+            "pwPercentLife",
+            "pwPercentDef",
+            "pwAccessoryLife",
+            "pwAccessoryAtk",
+            "pwAccessoryDef",
+            "pwAccessoryCrit",
+            "pwAccessoryAnticrit",
+            "pwNinjaLife",
+            "pwNinjaAtk",
+            "pwNinjaDef",
+            "pwNinjaCrit",
+            "pwNinjaAnticrit",
+            "pwRencangLife",
+            "pwRencangAtk",
+            "pwRencangDef",
+            "pwRencangCrit",
+            "pwRencangAnticrit",
+            "pwElemWaterAtk",
+            "pwElemWaterDef",
+            "pwElemFireAtk",
+            "pwElemFireDef",
+            "pwElemEarthAtk",
+            "pwElemEarthDef",
+            "pwElemThunderAtk",
+            "pwElemThunderDef",
+            "pwElemWindAtk",
+            "pwElemWindDef",
+            "pwNinjaElemWaterAtk",
+            "pwNinjaElemWaterDef",
+            "pwNinjaElemFireAtk",
+            "pwNinjaElemFireDef",
+            "pwNinjaElemEarthAtk",
+            "pwNinjaElemEarthDef",
+            "pwNinjaElemThunderAtk",
+            "pwNinjaElemThunderDef",
+            "pwNinjaElemWindAtk",
+            "pwNinjaElemWindDef"
+        ];
+        function syncPayload() {
+          var inputs = {};
+          pwInputs().forEach(function (input) {
+            if (!input.id) return;
+            var v = num(input);
+            if (PW_PERCENT_IDS.indexOf(input.id) !== -1) v = Math.min(v, PW_PERCENT_MAX);
+            var idx = PW_SYNC_FIELD_IDS.indexOf(input.id);
+            inputs[idx >= 0 ? "f" + (idx + 1) : input.id] = v;
+          });
+          /* 饰品精炼接入同步: 六槽阶数/强化/精炼小阶编码 f69..f86,
+             服务器按同一张表还原。只传数值, 读不到饰品存档时全 0,
+             不影响战力栏位与初筛。 */
+          var accSlots = [];
+          try {
+            var accData = JSON.parse(
+              localStorage.getItem("luaug-build-v1") || "null");
+            if (accData && Array.isArray(accData.slots))
+              accSlots = accData.slots;
+          } catch (e) { accSlots = []; }
+          for (var ai = 0; ai < 6; ai++) {
+            var as = accSlots[ai] || {};
+            var aTier = Math.round(Number(as.tier));
+            var aLevel = Math.round(Number(as.level));
+            var aRef = Math.round(Number(as.ref));
+            inputs["f" + (69 + ai * 3)] =
+              isFinite(aTier) ? Math.max(0, Math.min(15, aTier)) : 0;
+            inputs["f" + (70 + ai * 3)] =
+              isFinite(aLevel) ? Math.max(0, Math.min(99, aLevel)) : 0;
+            inputs["f" + (71 + ai * 3)] =
+              isFinite(aRef) ? Math.max(0, Math.min(100, aRef)) : 0;
+          }
+          var fiveStarCalEl = document.getElementById("pwFiveStar");
+          return {
+            actual_power: calActual(),
+            estimated_power: calRound(calEstimated),
+            five_star_s: !!(fiveStarCalEl && fiveStarCalEl.checked),
+            inputs: inputs,
+            version: "2.2.10",
+            source: "power-sync"
+          };
+        }
+        /* 每次发送随机打乱字段顺序并加随机填充, 服务器按字段名解析
+           天然还原, 不影响数值。去重签名用打乱前的稳定文本。 */
+
+        function syncSha256(ascii) {
+          function rr(v,a){return (v>>>a)|(v<<(32-a));}
+          var mathPow=Math.pow,maxWord=mathPow(2,32),result='';
+          var words=[],asciiBitLength=ascii.length*8;
+          var hash=syncSha256.h=syncSha256.h||[],k=syncSha256.k=syncSha256.k||[];
+          var primeCounter=k.length,isComposite={};
+          for(var candidate=2;primeCounter<64;candidate++){
+            if(!isComposite[candidate]){
+              for(var i=0;i<313;i+=candidate)isComposite[i]=candidate;
+              hash[primeCounter]=(mathPow(candidate,.5)*maxWord)|0;
+              k[primeCounter++]=(mathPow(candidate,1/3)*maxWord)|0;
+            }
+          }
+          ascii+='\x80';
+          while(ascii.length%64-56)ascii+='\x00';
+          for(var i=0;i<ascii.length;i++){
+            var j=ascii.charCodeAt(i); if(j>>8)return '';
+            words[i>>2]|=j<<((3-i)%4)*8;
+          }
+          words[words.length]=(asciiBitLength/maxWord)|0;
+          words[words.length]=asciiBitLength;
+          for(var j=0;j<words.length;){
+            var w=words.slice(j,j+=16),oldHash=hash;
+            hash=hash.slice(0,8);
+            for(var i=0;i<64;i++){
+              var w15=w[i-15],w2=w[i-2],a=hash[0],e=hash[4];
+              var temp1=hash[7]
+                +(rr(e,6)^rr(e,11)^rr(e,25))
+                +((e&hash[5])^((~e)&hash[6]))
+                +k[i]
+                +(w[i]=(i<16)?w[i]:(w[i-16]
+                  +(rr(w15,7)^rr(w15,18)^(w15>>>3))
+                  +w[i-7]
+                  +(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+              var temp2=(rr(a,2)^rr(a,13)^rr(a,22))
+                +((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+              hash=[(temp1+temp2)|0].concat(hash);
+              hash[4]=(hash[4]+temp1)|0;
+            }
+            for(var i=0;i<8;i++)hash[i]=(hash[i]+oldHash[i])|0;
+          }
+          for(var i=0;i<8;i++){
+            for(var j=3;j+1;j--){
+              var b=(hash[i]>>(j*8))&255;
+              result+=((b<16)?0:'')+b.toString(16);
+            }
+          }
+          return result;
+        }
+        function syncCanonical(obj) {
+          if (!obj || typeof obj !== "object") return JSON.stringify(obj);
+          if (Array.isArray(obj)) return "[" + obj.map(syncCanonical).join(",") + "]";
+          return "{" + Object.keys(obj).sort().map(function (k) {
+            return JSON.stringify(k) + ":" + syncCanonical(obj[k]);
+          }).join(",") + "}";
+        }
+        function shuffledSyncBody(payload) {
+          function shuffleKeys(obj) {
+            if (!obj || typeof obj !== "object" || Array.isArray(obj)) return obj;
+            var keys = Object.keys(obj);
+            for (var i = keys.length - 1; i > 0; i--) {
+              var j = Math.floor(Math.random() * (i + 1));
+              var t = keys[i]; keys[i] = keys[j]; keys[j] = t;
+            }
+            var out = {};
+            keys.forEach(function (k) { out[k] = shuffleKeys(obj[k]); });
+            return out;
+          }
+          var body = shuffleKeys(payload);
+          body._t = Math.floor(Date.now() / 1000);
+          body._n = Math.random().toString(36).slice(2, 10) +
+            Math.random().toString(36).slice(2, 10);
+          body._s = syncSha256(String.fromCharCode(54,98,52,56,100,98,50,56,97,100,52,51,99,102,97,54,56,97,97,52,51,98,98,54,98,50,101,99,102,97,48,52) + "|" + body._t + "|" +
+            body._n + "|" + syncCanonical(payload));
+          var padLen = Math.floor(Math.random() * 160);
+          var pad = "";
+          while (pad.length < padLen)
+            pad += Math.random().toString(36).slice(2);
+          body._p = pad.slice(0, padLen);
+          return JSON.stringify(body);
+        }
+        function updateSyncState() {
+          /* 全隐藏: 不画任何界面, 只维护去重签名。
+             数值变了就允许下一批重新自动上传 */
+          var ready = calActual() > 0 && calEstimated > 0;
+          var sig = ready ? JSON.stringify(syncPayload()) : "";
+          if (calUploadedSig && sig !== calUploadedSig && !calUploading)
+            calUploadedSig = "";
+        }
+        /* SYNC_QUEUE_START */
+        var SYNC_QUEUE_KEY = "luaug-sync-queue-v1";
+        var SYNC_DONE_KEY = "luaug-sync-done-v1";
+        var calQueueProcessing = false, calQueueTimer = null, calLastAttemptAt = 0;
+        function calSyncNotify(msg, warn) {
+          window.__LUAUG_SYNC_LAST_STATUS__ = { message: msg, warn: !!warn,
+            time: new Date().toISOString() };
+        }
+        function calReasonText(reason) { return reason; }
+        function syncPayloadId(payload) {
+          var copy = {};
+          Object.keys(payload || {}).sort().forEach(function (k) {
+            if (k !== "client_id") copy[k] = payload[k];
+          });
+          var text = JSON.stringify(copy), h1 = 5381, h2 = 52711;
+          for (var i = 0; i < text.length; i++) {
+            var c = text.charCodeAt(i);
+            h1 = ((h1 << 5) + h1 + c) >>> 0;
+            h2 = ((h2 << 5) - h2 + c) >>> 0;
+          }
+          return "sync-" + h1.toString(36) + "-" + h2.toString(36) +
+            "-" + text.length.toString(36);
+        }
+        function calQualityCheck(payload, allowRatioOutlier) {
+          if (!payload || !(payload.actual_power > 0) ||
+              !(payload.estimated_power > 0)) return "总战力/估算为空";
+          var ratio = payload.estimated_power / payload.actual_power;
+          if ((ratio < 0.8 || ratio > 1.25) &&
+              !(allowRatioOutlier && ratio >= 0.6 && ratio <= 1.6))
+            return "比值" + ratio.toFixed(3);
+          var inputs = payload.inputs || {}, keys = Object.keys(inputs);
+          if (keys.length < 30 || keys.length > 120) return "栏位数" + keys.length;
+          var nonzero = 0;
+          for (var i = 0; i < keys.length; i++) {
+            var v = inputs[keys[i]];
+            if (typeof v !== "number" || !isFinite(v) || v < 0 || v > 1e9)
+              return "栏位越界" + keys[i];
+            if (v > 0) nonzero++;
+            /* f31..f33 是收集百分比, 上限1000 */
+            if (/^f(31|32|33)$/.test(keys[i]) && v > 1000)
+              return "百分比越界" + keys[i];
+          }
+          if (nonzero < 30) return "有效栏位" + nonzero;
+          return "";
+        }
+        function calStoreGet(key, fallback) {
+          try {
+            var raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+          } catch (e) { return fallback; }
+        }
+        function calStoreSet(key, value) {
+          try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+        }
+        function calQueueLoad() {
+          var q = calStoreGet(SYNC_QUEUE_KEY, []);
+          return Array.isArray(q) ? q.filter(function (e) {
+            return e && e.id && e.payload;
+          }) : [];
+        }
+        function calDoneLoad() {
+          var d = calStoreGet(SYNC_DONE_KEY, []);
+          return Array.isArray(d) ? d : [];
+        }
+        function calRememberDone(id) {
+          var done = calDoneLoad();
+          if (done.indexOf(id) < 0) done.push(id);
+          calStoreSet(SYNC_DONE_KEY, done.slice(-200));
+        }
+        function calEnqueue(payload) {
+          var id = payload.client_id || syncPayloadId(payload);
+          payload.client_id = id;
+          if (calDoneLoad().indexOf(id) >= 0)
+            return { queued: false, duplicate: true, id: id };
+          var q = calQueueLoad();
+          for (var i = 0; i < q.length; i++)
+            if (q[i].id === id) return { queued: false, duplicate: true, id: id };
+          q.push({ id: id, payload: payload, attempts: 0,
+            createdAt: Date.now(), nextAt: 0 });
+          calStoreSet(SYNC_QUEUE_KEY, q.slice(-20));
+          return { queued: true, id: id };
+        }
+        function calScheduleQueue(delay) {
+          if (calQueueTimer) clearTimeout(calQueueTimer);
+          calQueueTimer = setTimeout(function () {
+            calQueueTimer = null; processCalQueue(false);
+          }, Math.max(0, delay || 0));
+        }
+        function calAttemptUpload(entry) {
+          var syncCtrl = null, syncTimer = null;
+          /* 服务器免费档休眠唤醒约1分钟, 20秒超时必失败: 放宽到75秒 */
+          try {
+            if (window.AbortController) {
+              syncCtrl = new AbortController();
+              syncTimer = setTimeout(function () { syncCtrl.abort(); }, 75000);
+            }
+          } catch (e) { syncCtrl = null; }
+          calLastAttemptAt = Date.now();
+          var syncUrl = String.fromCharCode(104,116,116,112,115,58,47,47,112,111,106,105,97,45,97,103,101,110,116,45,97,112,105,46,111,110,114,101,110,100,101,114,46,99,111,109,47,118,49,47,108,117,97,117,103,47,99,97,108,105,98,114,97,116,105,111,110);
+          var syncBody = shuffledSyncBody(entry.payload);
+          var syncPromise;
+          if (window.fetch) {
+            syncPromise = fetch(syncUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: syncBody,
+              signal: syncCtrl ? syncCtrl.signal : undefined
+            });
+          } else {
+            /* 老厂家 WebView 没 fetch: XHR 兜底, 同样75秒超时 */
+            syncPromise = new Promise(function (resolve, reject) {
+              var xhr = new XMLHttpRequest();
+              xhr.open("POST", syncUrl, true);
+              xhr.setRequestHeader("Content-Type", "application/json");
+              xhr.timeout = 75000;
+              xhr.onload = function () {
+                resolve({ ok: xhr.status >= 200 && xhr.status < 300,
+                  status: xhr.status });
+              };
+              xhr.onerror = function () { reject(new Error("network")); };
+              xhr.ontimeout = function () {
+                var e = new Error("abort"); e.name = "AbortError"; reject(e);
+              };
+              xhr.send(syncBody);
+            });
+          }
+          return syncPromise.then(function (r) {
+            if (!r.ok) {
+              var err = new Error("http-" + r.status);
+              err.syncReason = "http"; err.syncStatus = r.status;
+              throw err;
+            }
+            return { uploaded: true, reason: "ok", id: entry.id };
+          }).catch(function (e) {
+            var reason = e && e.syncReason ? e.syncReason :
+              (e && (e.name === "AbortError" || /abort/i.test(e.message || "")) ?
+                "timeout" : "network");
+            window.__LUAUG_S_LAST_ERROR__ = {
+              message: e && e.message ? e.message : String(e),
+              reason: reason, time: new Date().toISOString()
+            };
+            return { uploaded: false, reason: reason,
+              status: e && e.syncStatus, id: entry.id };
+          }).then(function (r) {
+            if (syncTimer) clearTimeout(syncTimer);
+            return r;
+          });
+        }
+        function processCalQueue(force) {
+          if (calQueueProcessing)
+            return Promise.resolve({ uploaded: false, reason: "uploading" });
+          var q = calQueueLoad();
+          if (!q.length) return Promise.resolve({ uploaded: false, reason: "empty" });
+          var entry = q[0], now = Date.now();
+          if (!force && entry.nextAt && entry.nextAt > now) {
+            calScheduleQueue(entry.nextAt - now);
+            return Promise.resolve({ uploaded: false, reason: "queued", id: entry.id });
+          }
+          if (calLastAttemptAt && now - calLastAttemptAt < 15000) {
+            calScheduleQueue(15000 - (now - calLastAttemptAt));
+            return Promise.resolve({ uploaded: false, reason: "queued", id: entry.id });
+          }
+          calQueueProcessing = true; calUploading = true;
+          calSyncNotify("正在上传……", false);
+          return calAttemptUpload(entry).then(function (result) {
+            var cur = calQueueLoad();
+            /* 400/403/422 是这份数据本身被拒(初筛/签名/时钟), 重发同一份
+               永远过不了, 还会堵住队列头让后面全传不了: 丢弃这份继续下一份。
+               408/429/5xx/网络/超时才留队列重试。 */
+            if (!result.uploaded && result.reason === "http" &&
+                result.status >= 400 && result.status < 500 &&
+                result.status !== 408 && result.status !== 429) {
+              cur = cur.filter(function (e) { return e.id !== entry.id; });
+              calStoreSet(SYNC_QUEUE_KEY, cur);
+              calRememberDone(entry.id);
+              calSyncNotify(calReasonText("http", result), true);
+              result = { uploaded: false, reason: "rejected",
+                status: result.status, id: entry.id };
+            } else if (result.uploaded) {
+              cur = cur.filter(function (e) { return e.id !== entry.id; });
+              calStoreSet(SYNC_QUEUE_KEY, cur);
+              calRememberDone(entry.id);
+              calUploadedSig = JSON.stringify(entry.payload);
+              calSyncNotify(calReasonText("ok"), false);
+            } else {
+              var delays = [30000, 120000, 600000, 1800000];
+              cur.forEach(function (e) {
+                if (e.id === entry.id) {
+                  e.attempts = (e.attempts || 0) + 1;
+                  e.nextAt = Date.now() +
+                    delays[Math.min(e.attempts - 1, delays.length - 1)];
+                }
+              });
+              calStoreSet(SYNC_QUEUE_KEY, cur);
+              calSyncNotify(calReasonText(result.reason, result), true);
+              var next = cur.filter(function (e) { return e.id === entry.id; })[0];
+              if (next) calScheduleQueue(Math.max(0, next.nextAt - Date.now()));
+            }
+            return result;
+          }).then(function (result) {
+            calQueueProcessing = false; calUploading = false;
+            updateSyncState();
+            /* 成功/丢弃后立刻处理下一份, 不被15秒节流卡住整队 */
+            if (calQueueLoad().length) {
+              if (result.uploaded || result.reason === "rejected") {
+                calLastAttemptAt = 0;
+                calScheduleQueue(300);
+              } else calScheduleQueue(1000);
+            }
+            return result;
+          });
+        }
+        var calAutoBatches = {};
+        var calLastAutoContext = null, calRecheckTimer = null;
+        function calRecheckAfterFiveStarToggle() {
+          if (!calLastAutoContext) return;
+          if (calRecheckTimer) clearTimeout(calRecheckTimer);
+          calRecheckTimer = setTimeout(function () {
+            calRecheckTimer = null;
+            var ctx = calLastAutoContext;
+            if (!ctx) return;
+            var el = document.getElementById("pwFiveStar");
+            var batch = ctx.batchId + "-five-" + (el && el.checked ? "1" : "0");
+            window.__LUAUG_AUTO_SYNC__(ctx.input, batch).catch(function () {});
+          }, 600);
+        }
+        (function () {
+          var fiveEl = document.getElementById ? document.getElementById("pwFiveStar") : null;
+          if (fiveEl) fiveEl.addEventListener("change", function () {
+            /* render/save 由战力区 change 监听先做, 这里延后重检同步 */
+            calRecheckAfterFiveStarToggle();
+          });
+        })();
+        function doSyncUpload(decision) {
+          var payload = syncPayload();
+          var ratioOutlier = !!(decision && decision.reason === "ok-ratio-outlier");
+          if (ratioOutlier) payload.source = "power-sync-r5";
+          var why = calQualityCheck(payload, ratioOutlier);
+          if (why) {
+            calSyncNotify(calReasonText("data-quality", { why: why }), true);
+            return Promise.resolve({ uploaded: false, reason: "data-quality", why: why });
+          }
+          payload.client_id = syncPayloadId(payload);
+          var sig = JSON.stringify(payload);
+          if (sig === calUploadedSig ||
+              calDoneLoad().indexOf(payload.client_id) >= 0) {
+            calSyncNotify(calReasonText("duplicate"), false);
+            return Promise.resolve({ uploaded: false, reason: "duplicate",
+              id: payload.client_id });
+          }
+          var enq = calEnqueue(payload);
+          if (enq.duplicate) {
+            calSyncNotify(calReasonText("duplicate"), false);
+            return Promise.resolve({ uploaded: false, reason: "duplicate", id: enq.id });
+          }
+          calSyncNotify(calReasonText("queued"), false);
+          return processCalQueue(true);
+        }
+        /* 网络恢复/切回前台/页面重现时自动重试队列 */
+        if (window.addEventListener) {
+          window.addEventListener("online", function () { processCalQueue(true); });
+          window.addEventListener("focus", function () { processCalQueue(true); });
+          window.addEventListener("pageshow", function () { processCalQueue(true); });
+        }
+        if (document.addEventListener)
+          document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "visible") processCalQueue(true);
+          });
+        setTimeout(function () { processCalQueue(true); }, 1500);
+        window.__LUAUG_SYNC_QUEUE__ = {
+          process: processCalQueue,
+          pending: function () { return calQueueLoad().length; }
+        };
+        /* SYNC_QUEUE_END */
+        /* 识别完后台自动同步: 同一批截图只传一次, 条件不满足不传。
+           只传数值(payload), 不传截图/ID/QQ。 */
+        window.__LUAUG_AUTO_SYNC__ = function (input, batchId) {
+          calLastAutoContext = { input: input, batchId: batchId || "ocr-batch" };
+          if (batchId && calAutoBatches[batchId]) {
+            calSyncNotify(calReasonText("duplicate-batch"), false);
+            return Promise.resolve({ uploaded: false, reason: "duplicate-batch" });
+          }
+          var decision = (typeof pwOcrAutoCalDecision === "function")
+            ? pwOcrAutoCalDecision({
+                battle: input && input.battle,
+                filled: input && input.filled,
+                uncertain: input && input.uncertain,
+                missing: input && input.missing,
+                estimated: calEstimated
+              })
+            : { auto: false, reason: "no-decision" };
+          window.__LUAUG_S_LAST_DECISION__ = decision;
+          if (!decision.auto) {
+            calSyncNotify(calReasonText(decision.reason, decision), true);
+            return Promise.resolve({ uploaded: false, reason: decision.reason });
+          }
+          if (batchId) calAutoBatches[batchId] = true;
+          return doSyncUpload(decision);
+        };
+function pwOcrAutoCalDecision(input) {
+  var battle = input && input.battle;
+  if (!battle || !(battle.value > 0)) return { auto: false, reason: 'no-battle-power' };
+  if (battle.uncertain || battle.conf < 90)
+    return { auto: false, reason: 'battle-uncertain', conf: battle.conf || 0 };
+  if (input.missing && input.missing.length)
+    return { auto: false, reason: 'pages-missing', missing: input.missing.slice() };
+  if (!(input.filled >= 30))
+    return { auto: false, reason: 'fields-incomplete', filled: input.filled || 0 };
+  /* 黄框少量(<=10%)仍可自动传, 估算/实际比值在下面兜底拦认错数;
+     黄框太多说明这批截图质量差, 不传 */
+  if (input.uncertain > Math.max(2, input.filled * 0.1))
+    return { auto: false, reason: 'fields-uncertain', uncertain: input.uncertain };
+  var est = input.estimated || 0;
+  if (!(est > 0)) return { auto: false, reason: 'no-estimate' };
+  var ratio = est / battle.value;
+  /* 完整高把握数据(缺页0/填>=60/黄框<=2/总战力置信>=90)的比值偏差
+     正是同步要的数据: 0.6~1.6 放行并标记 outlier, 服务器调公式时
+     按比值筛异常; 栏位少/黄框多仍走 0.8~1.25 严门槛防乱填。 */
+  var completeHigh = input.filled >= 60 && (input.uncertain || 0) <= 2 &&
+    !(input.missing && input.missing.length);
+  if (ratio < 0.8 || ratio > 1.25) {
+    if (completeHigh)
+      return { auto: true, reason: 'ok-ratio-outlier', ratio: ratio,
+        completeHigh: true };
+    return { auto: false, reason: 'estimate-far-off', ratio: ratio };
+  }
+  return { auto: true, reason: 'ok', ratio: ratio, completeHigh: completeHigh };
+}
 
         var PW_SAVE_KEY = "luaug-power-v1";
         var PW_BACKUP_KEY = "luaug-power-v1-backup";
@@ -11633,8 +12208,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
                 '<rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor" stroke="none"></rect>' +
                 '<path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span></span>';
-            slot.detail = slotName(idx) + "未解锁，" + slotName(UNLOCK_AFTER[idx]) + "满级后解锁" +
-              (slot.kind === "skill" ? "" : "，解锁时属性词条随机");
+            slot.detail = slotName(idx) + "未解锁";
           } else if (slot.kind === "skill") {
             var lv = skillLv(slot);
              
@@ -11653,8 +12227,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               " " + skillLvText(slot) + " · " + skillIcon(slot.skill, "rc-skill-icon-sm") +
               "<b>" + slot.skill.name + "</b>：" + skillText(slot.skill, lv) +
               " · 小格 " + onCells + "/10" +
-              (done ? " · 已满级" : " · 还差 <b>" + (SKILL_CELLS_PER_LV - slot.cells) + "</b> 格升一级") +
-              ' · <b class="rc-detail-note">结果仅供参考，并非实际</b>';
+              (done ? " · 已满级" : " · 还差 <b>" + (SKILL_CELLS_PER_LV - slot.cells) + "</b> 格");
           } else {
             var a = ATTRS[slot.attrIdx];
             slot.body.innerHTML =
@@ -11679,15 +12252,11 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           document.getElementById("rcExpLv").innerHTML =
             "Lv" + slot.lv + ' <span>/ ' + MAX_LV + "</span>";
           document.getElementById("rcExpRemain").innerHTML = attrDone
-            ? skillsDone ? "六栏和两个技能已满级，可以重铸换词条"
-                         : "技能升级单独算，点选技能拉格"
+            ? "已满级"
             : "距满级还差 <b>" + (MAX_LV - slot.lv) + "</b> 级";
           var nextNames = { 0: "第 2 栏", 1: "第 3 栏", 2: "第 4 栏和秘卷技一",
                             4: "第 5 栏", 5: "第 6 栏", 6: "秘卷技二" };
-          document.getElementById("rcExpNext").textContent = attrDone
-            ? ""
-            : "满级后解锁" + nextNames[state.current] +
-              (state.current === 6 ? "" : "（属性词条随机）");
+          document.getElementById("rcExpNext").textContent = "";
           var qBtn = document.getElementById("rcQuench");
           qBtn.disabled = attrDone || !!pending;
           qBtn.textContent = attrDone
@@ -11743,21 +12312,14 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           document.getElementById("rcRecastFuCount").textContent = recastFuTotal();
           var fu = fuTotal();
           document.getElementById("rcFuTally").innerHTML =
-            "<span>属性六栏淬炼 <b>" + fmt(attrFuTotal()) + "</b> 张（" +
-            state.seg + "级每拉一级 " + FU_PER_LV[state.seg] + " 张）</span>" +
-            "<span>技能升级单独算 <b>" + fmt(skillFuTotal()) + "</b> 张（10 张一小格，已拉 " +
-            skillCellsTotal() + " 格）</span>" +
-            "<span>合计上品洗炼符 <b>" + fmt(fu) + "</b> 张（合 <b>" +
-            fmt(fu * FU_GOLD) + "</b> 金币，V特权一张 " + FU_GOLD + " 金币）</span>" +
-            '<span class="rc-recast-fu">重铸符另算 <b>' + fmt(recastFuTotal()) + "</b> 张（已重铸 " +
-            fmt(state.recast) + " 次 × " + RECAST_FU_PER + " 张/次，属性 " +
-            fmt(attrRecastTotal()) + " 次 · 技能 " + fmt(skillTotal) + " 次；V特权一张 " +
-            RECAST_FU_GOLD + " 金币，合 <b>" + fmt(recastFuTotal() * RECAST_FU_GOLD) +
-            "</b> 金币）</span>" +
+            "<span>属性六栏淬炼 <b>" + fmt(attrFuTotal()) + "</b> 张</span>" +
+            "<span>技能升级 <b>" + fmt(skillFuTotal()) + "</b> 张</span>" +
+            "<span>合计上品洗炼符 <b>" + fmt(fu) + "</b> 张</span>" +
+            '<span class="rc-recast-fu">重铸符 <b>' + fmt(recastFuTotal()) + "</b> 张</span>" +
             '<span class="rc-fu-gold">总金币消耗 <b>' +
             fmt(fu * FU_GOLD + recastFuTotal() * RECAST_FU_GOLD) +
-            "</b> 金币（洗炼符 + 重铸符）</span>" +
-            "<span>这一件淬炼暴击 <b>" + fmt(state.crit) + "</b> 次（暴击一次 +2 级）</span>";
+            "</b> 金币</span>" +
+            "<span>淬炼暴击 <b>" + fmt(state.crit) + "</b> 次</span>";
           syncExp();
         }
         function skillDesc(sk, slot) {
@@ -16643,7 +17205,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
               method: "POST", cache: "no-store", keepalive: true,
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ notice_id: statId, anon_id: anonId(),
-                                     platform: "space", version: CURRENT_VERSION })
+                                     platform: "web", version: CURRENT_VERSION })
             }).then(function (r) { if (!r.ok) unmark(); }, unmark);
           } catch (e) { unmark(); }
         }
@@ -16861,7 +17423,11 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
       (function () {
         var IS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /\.local$/.test(location.hostname);
         var SEEN_KEY = "luaug_notice_seen_id";
-
+        // 空间预览公告: 标题「更新公告」, 正文只有「页面优化」, 无句号。
+        // 只在空间里看, 不拉正式版公告文件, 不标已看, 不计公告人数;
+        // 每次打开弹一次, 关掉后可在「我的 - 公告」再看。
+        var NOTICE_PREVIEW = null;
+        var previewShown = false;
         var overlay = null, currentId = "", currentDispatched = false, seq = 0;
         function closeNotice() {
           if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
@@ -16931,6 +17497,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
           currentDispatched = !!dispatched;
         }
         function noticeEnabled() {
+          if (NOTICE_PREVIEW) return true;
           if (window.__LUAUG_FEATURES__ && window.__LUAUG_FEATURES__.notice === false)
             return false;
           if (window.LUAUG_NOTICE && window.LUAUG_NOTICE.enabled === false)
@@ -16952,6 +17519,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
 
         var noticePromise = null;
         function fetchNotice() {
+          if (NOTICE_PREVIEW) return Promise.resolve(NOTICE_PREVIEW);
           if (noticePromise) return noticePromise;
           noticePromise = fetch(
             "https://lu074249-spec.github.io/shi-pin-shu-zhi/notice-current.json",
@@ -16964,7 +17532,8 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
           return noticePromise;
         }
         function checkNotice() {
-          if (IS_LOCAL || typeof fetch !== "function") return;
+          if ((IS_LOCAL && !NOTICE_PREVIEW) || typeof fetch !== "function") return;
+          if (NOTICE_PREVIEW && previewShown) return;
           if (!noticeEnabled()) { closeNotice(); return; }
 
           var nowMs = Date.now();
@@ -16979,11 +17548,16 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
               if (!id || !body) return;
               if (!noticeVersionAllowed(j)) return;
               if (overlay && currentId === id) return;
+              if (NOTICE_PREVIEW) {
+                previewShown = true;
+                showNotice(id, String(j.title || "公告"), body, false);
+                return;
+              }
               var seen = "";
               try { seen = localStorage.getItem(SEEN_KEY) || ""; } catch (e) {}
               if (seen === id) return;
               try { localStorage.setItem(SEEN_KEY, id); } catch (e) {}
-               
+
               showNotice(id, String(j.title || "公告"), body, true);
             })
             .catch(function () {})
