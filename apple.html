@@ -120,6 +120,12 @@ section { margin-bottom: 34px; scroll-margin-top: 16px; }
         background: var(--bg); color: var(--ink); font: inherit; font-size: 15px;
       }
 .toggles { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 16px; }
+.farm-toggles { align-items: flex-start; }
+.farm-mode-group { display: inline-flex; flex-direction: column; gap: 2px; max-width: 100%; }
+.farm-mode-row { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; }
+.farm-mode-note { font-size: 12px; line-height: 1.4; color: var(--muted); }
+body::before, .watermark-layer { pointer-events: none; }
+.farm-toggles .switch-label { position: relative; z-index: 2; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; min-height: 44px; }
 .v-tier-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; }
 .v-tier-label { font-size: 14.5px; font-weight: 700; white-space: nowrap; }
 .toggle-wrap { display: inline-flex; align-items: center; gap: 4px; }
@@ -182,6 +188,8 @@ section { margin-bottom: 34px; scroll-margin-top: 16px; }
 .result .box span { color: var(--muted); font-size: 13px; display: block; }
 .result .box b { font-size: clamp(19px, 5.2vw, 27px); line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap; }
 .result-line { margin: 12px 2px 0; font-size: 14px; color: var(--muted); }
+#level .result { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#level .result .box:nth-child(2) { background: var(--box3); }
 .result-line b { color: var(--ink); font-variant-numeric: tabular-nums; }
 details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 6px; }
 summary {
@@ -729,7 +737,7 @@ h2 { font-size: 22px; margin-bottom: 9px; }
           min-height: 42px; padding: 8px 12px; border-radius: 14px;
         }
 .level-input-hint { font-size: 12.5px; margin-top: 7px; }
-.daily-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.daily-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .daily-grid label.field { display: flex; flex-direction: column; gap: 7px; }
 .daily-grid input[type="number"] { margin-top: auto; }
 .toggles { margin-top: 10px; gap: 8px 18px; }
@@ -1761,7 +1769,7 @@ section { scroll-margin-top: 84px; }
 @media (min-width: 1024px) {
 .wrap { max-width: 1160px; padding: 26px 28px 56px; }
 .panel { padding: 20px 22px; }
-.daily-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.daily-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .build-total .result { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 section { margin-bottom: 30px; }
 }
@@ -5038,6 +5046,16 @@ body h1, body h2, body h3, body summary, body .field, body label.field {
 }
 body .pass-pick-menu { max-width: calc(100vw - 24px); box-sizing: border-box; }
 body .picker-panel-small { max-width: min(260px, calc(100vw - 24px)); }
+/* 双倍丰饶：开关 + 双倍天数一行，窄屏自动换行不横滚 */
+.double-fengrao-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; }
+.double-days-field { display: inline-flex; align-items: center; gap: 8px; font-family: var(--cute-font); font-size: 13.5px; color: var(--muted); }
+.double-days-field input[type="number"] {
+  width: 76px; min-height: 38px; padding: 6px 10px; box-sizing: border-box;
+  border: 2px solid var(--line); border-radius: 14px; background: var(--field);
+  color: var(--ink); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums;
+}
+.double-days-field input[type="number"]:focus { outline: 3px solid rgba(255, 143, 171, 0.45); border-color: #ff8fab; }
+.double-fengrao-note { font-size: 12px; color: var(--muted); }
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
       input, textarea, select, [contenteditable="true"] {
         -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
@@ -5173,42 +5191,52 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         <div class="panel calc">
           <div class="calc-grid level-grid">
             <label class="field">当前等级<input type="number" id="curPlayerLv" min="1" max="175" step="1" inputmode="numeric" aria-describedby="levelInputHint" /></label>
-            <label class="field">目前经验值（选填）<input type="number" id="curPlayerExp" min="0" step="1" inputmode="numeric" aria-describedby="levelInputHint" /></label>
+            <label class="field">目前经验值（选填）<input type="number" id="curPlayerExp" min="0" step="any" inputmode="decimal" aria-describedby="levelInputHint" /></label>
             <div class="arrow">→</div>
             <label class="field">目标等级<input type="number" id="tarPlayerLv" min="1" max="175" step="1" inputmode="numeric" aria-describedby="levelInputHint" /></label>
           </div>
           <p class="level-input-hint" id="levelInputHint"></p>
 
           <div class="daily-grid">
-            <label class="field"><span class="field-label">每日体力（不含购买、额外）</span><input type="number" id="dailyStamina" value="50" min="0" step="any" inputmode="decimal" /></label>
+            <label class="field"><span class="field-label">每日增长体力</span><input type="number" id="dailyGrowthStamina" value="240" min="0" step="any" inputmode="decimal" /></label>
+            <label class="field"><span class="field-label">一乐拉面</span><input type="number" id="dailyStamina" value="150" min="0" step="any" inputmode="decimal" /></label>
             <label class="field"><span class="field-label">每日购买体力次数（选填）</span><input type="number" id="buyStamina" min="0" step="1" inputmode="numeric" /></label>
-            <label class="field"><span class="field-label">额外体力/周（选填）</span><input type="number" id="extraStamina" min="0" step="1" inputmode="numeric" placeholder="游戏外获得的体力" /></label>
-            <label class="field"><span class="field-label">每日精英副本·章节（填章次，选填）</span><input type="number" id="eliteRuns" min="0" max="45" step="1" inputmode="numeric" aria-describedby="eliteRunsHint" /></label>
-            <label class="field"><span class="field-label">其他每日经验（活跃宝箱）</span><input type="number" id="otherExp" value="50000" min="0" step="any" inputmode="decimal" /></label>
-            <label class="field"><span class="field-label">丰饶每日经验基础值</span><input type="number" id="fengraoExp" value="30000" min="0" step="any" inputmode="decimal" /></label>
+            <label class="field"><span class="field-label">好友赠送体力（选填）</span><input type="number" id="extraStamina" min="0" step="any" inputmode="decimal" /></label>
+            <label class="field"><span class="field-label">心悦会员/周（选填）</span><input type="number" id="outsideStamina" min="0" step="any" inputmode="decimal" /></label>
+            <label class="field"><span class="field-label">一个月内活动体力（选填）</span><input type="number" id="monthActivityStamina" min="0" step="any" inputmode="decimal" /></label>
           </div>
-          <p class="level-input-hint" id="eliteRunsHint"></p>
           <div class="v-tier-row">
             <span class="v-tier-label" id="vTierLabel">V特权</span>
             <div class="chips" role="group" aria-labelledby="vTierLabel">
               <button type="button" class="chip" data-v-tier="below10" aria-pressed="false">V10以下</button>
               <button type="button" class="chip" data-v-tier="v10_13" aria-pressed="false">V10到V13</button>
-              <button type="button" class="chip" data-v-tier="v14_15" aria-pressed="false">V14到V15</button>
+              <button type="button" class="chip" data-v-tier="v14" aria-pressed="false">V14</button>
+              <button type="button" class="chip" data-v-tier="v15" aria-pressed="false">V15</button>
             </div>
           </div>
-          <div class="toggles">
+          <div class="toggles farm-toggles">
             <span class="toggle-wrap">
               <label class="switch-label"><input type="checkbox" class="switch" id="chaoying" />超影</label>
             </span>
-            <label class="switch-label"><input type="checkbox" class="switch" id="farmEquip" data-farm-mode="equip" />装备</label>
-            <label class="switch-label"><input type="checkbox" class="switch" id="farmXiuluo" data-farm-mode="xiuluo" />修罗</label>
-            <label class="switch-label"><input type="checkbox" class="switch" id="farmEliteEquip" data-farm-mode="eliteEquip" />精英副本+装备</label>
-            <label class="switch-label"><input type="checkbox" class="switch" id="farmEliteXiuluo" data-farm-mode="eliteXiuluo" />精英副本+修罗</label>
+            <span class="farm-mode-group">
+              <span class="farm-mode-row">
+                <label class="switch-label"><input type="checkbox" class="switch" id="farmEquipOnly" data-farm-mode="equip" />装备</label>
+                <label class="switch-label"><input type="checkbox" class="switch" id="farmEquip" data-farm-mode="eliteEquip" />精英+装备</label>
+                <label class="switch-label"><input type="checkbox" class="switch" id="farmXiuluo" data-farm-mode="eliteXiuluo" />精英+修罗</label>
+              </span>
+              <span class="farm-mode-note">默认3A</span>
+            </span>
+          </div>
+          <div class="double-fengrao-row">
+            <span class="toggle-wrap">
+              <label class="switch-label"><input type="checkbox" class="switch" id="doubleFengrao" />双倍丰饶</label>
+            </span>
+            <label class="double-days-field"><span>双倍天数</span><input type="number" id="doubleFengraoDays" min="0" step="1" inputmode="numeric" aria-label="双倍丰饶天数" /><span>天</span></label>
+            <span class="double-fengrao-note">活动期间</span>
           </div>
 
           <div class="result">
             <div class="box"><span>还差经验</span><b id="expNeed">0</b></div>
-            <div class="box"><span id="dailyLabel">每日经验</span><b id="dailyExp">0</b></div>
             <div class="box"><span>约需天数</span><b id="daysNeed">—</b></div>
           </div>
           <p class="result-line" id="levelLine"></p>
@@ -5227,8 +5255,6 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               <div class="chips" id="sweepTypeChips" role="group" aria-label="副本类型">
                 <button type="button" class="chip" data-sweep-type="0" aria-pressed="true">普通</button>
                 <button type="button" class="chip" data-sweep-type="2" aria-pressed="false">修罗</button>
-                <button type="button" class="chip" data-sweep-type="3" aria-pressed="false">精英+普通</button>
-                <button type="button" class="chip" data-sweep-type="4" aria-pressed="false">精英+修罗</button>
               </div>
             </div>
             <div class="sweep-grid">
@@ -5236,7 +5262,6 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               <label class="field">大月卡（天）<input type="number" id="bigCardDays" min="0" step="1" inputmode="numeric" /></label>
             </div>
             <p class="level-input-hint" id="sweepHint"></p>
-            <p class="level-input-hint" id="sweepEliteLimitHint"></p>
             <div class="sweep-out">
               <span>一共体力 <b id="sweepTotalStamina">—</b></span>
               <span>一次体力 <b id="sweepCost">5</b></span>
@@ -5317,12 +5342,12 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                 <div class="field">精炼小阶<select id="kmcOldRefineStep"></select></div>
               </div>
               <p class="kmc-refine-note" id="kmcOldRefineNote"></p>
-              <label class="field">基础抗魔<input type="number" id="kmcOldKangmo" step="1" inputmode="numeric" placeholder="填基础抗魔" /></label>
+              <label class="field">基础抗魔<input type="number" id="kmcOldKangmo" step="any" inputmode="decimal" placeholder="填基础抗魔" /></label>
               <p class="kmc-attr-title">基础属性三行（可重复，累加比差）</p>
               <div class="kmc-attrs">
-                <div class="kmc-attr-row"><select id="kmcOldAttr0" aria-label="旧饰品属性一"></select><label class="field"><input type="number" id="kmcOldAttrVal0" step="1" inputmode="numeric" placeholder="选填" aria-label="旧饰品属性一数值" /></label></div>
-                <div class="kmc-attr-row"><select id="kmcOldAttr1" aria-label="旧饰品属性二"></select><label class="field"><input type="number" id="kmcOldAttrVal1" step="1" inputmode="numeric" placeholder="选填" aria-label="旧饰品属性二数值" /></label></div>
-                <div class="kmc-attr-row"><select id="kmcOldAttr2" aria-label="旧饰品属性三"></select><label class="field"><input type="number" id="kmcOldAttrVal2" step="1" inputmode="numeric" placeholder="选填" aria-label="旧饰品属性三数值" /></label></div>
+                <div class="kmc-attr-row"><select id="kmcOldAttr0" aria-label="旧饰品属性一"></select><label class="field"><input type="number" id="kmcOldAttrVal0" step="any" inputmode="decimal" placeholder="选填" aria-label="旧饰品属性一数值" /></label></div>
+                <div class="kmc-attr-row"><select id="kmcOldAttr1" aria-label="旧饰品属性二"></select><label class="field"><input type="number" id="kmcOldAttrVal1" step="any" inputmode="decimal" placeholder="选填" aria-label="旧饰品属性二数值" /></label></div>
+                <div class="kmc-attr-row"><select id="kmcOldAttr2" aria-label="旧饰品属性三"></select><label class="field"><input type="number" id="kmcOldAttrVal2" step="any" inputmode="decimal" placeholder="选填" aria-label="旧饰品属性三数值" /></label></div>
               </div>
             </div>
             <div class="kmc-side">
@@ -5336,12 +5361,12 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                 <div class="field">精炼小阶<select id="kmcNewRefineStep"></select></div>
               </div>
               <p class="kmc-refine-note" id="kmcNewRefineNote"></p>
-              <label class="field">基础抗魔<input type="number" id="kmcNewKangmo" step="1" inputmode="numeric" placeholder="填基础抗魔" /></label>
+              <label class="field">基础抗魔<input type="number" id="kmcNewKangmo" step="any" inputmode="decimal" placeholder="填基础抗魔" /></label>
               <p class="kmc-attr-title">基础属性三行（可重复，累加比差）</p>
               <div class="kmc-attrs">
-                <div class="kmc-attr-row"><select id="kmcNewAttr0" aria-label="新饰品属性一"></select><label class="field"><input type="number" id="kmcNewAttrVal0" step="1" inputmode="numeric" placeholder="选填" aria-label="新饰品属性一数值" /></label></div>
-                <div class="kmc-attr-row"><select id="kmcNewAttr1" aria-label="新饰品属性二"></select><label class="field"><input type="number" id="kmcNewAttrVal1" step="1" inputmode="numeric" placeholder="选填" aria-label="新饰品属性二数值" /></label></div>
-                <div class="kmc-attr-row"><select id="kmcNewAttr2" aria-label="新饰品属性三"></select><label class="field"><input type="number" id="kmcNewAttrVal2" step="1" inputmode="numeric" placeholder="选填" aria-label="新饰品属性三数值" /></label></div>
+                <div class="kmc-attr-row"><select id="kmcNewAttr0" aria-label="新饰品属性一"></select><label class="field"><input type="number" id="kmcNewAttrVal0" step="any" inputmode="decimal" placeholder="选填" aria-label="新饰品属性一数值" /></label></div>
+                <div class="kmc-attr-row"><select id="kmcNewAttr1" aria-label="新饰品属性二"></select><label class="field"><input type="number" id="kmcNewAttrVal1" step="any" inputmode="decimal" placeholder="选填" aria-label="新饰品属性二数值" /></label></div>
+                <div class="kmc-attr-row"><select id="kmcNewAttr2" aria-label="新饰品属性三"></select><label class="field"><input type="number" id="kmcNewAttrVal2" step="any" inputmode="decimal" placeholder="选填" aria-label="新饰品属性三数值" /></label></div>
               </div>
             </div>
           </div>
@@ -5670,11 +5695,11 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             </div>
             <div class="nj-compare-head"><span>数值对比</span><span>旧忍具</span><span>新忍具</span><span>差多少</span></div>
             <div class="nj-compare-row"><span>强化等级</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld0" aria-label="旧忍具强化等级" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew0" aria-label="新忍具强化等级" /><b class="nj-cmp-diff" id="njCmpDiff0">—</b></div>
-            <div class="nj-compare-row"><span>生命</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld1" aria-label="旧忍具生命" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew1" aria-label="新忍具生命" /><b class="nj-cmp-diff" id="njCmpDiff1">—</b></div>
-            <div class="nj-compare-row"><span>攻击</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld2" aria-label="旧忍具攻击" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew2" aria-label="新忍具攻击" /><b class="nj-cmp-diff" id="njCmpDiff2">—</b></div>
-            <div class="nj-compare-row"><span>防御</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld3" aria-label="旧忍具防御" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew3" aria-label="新忍具防御" /><b class="nj-cmp-diff" id="njCmpDiff3">—</b></div>
-            <div class="nj-compare-row"><span>暴击</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld4" aria-label="旧忍具暴击" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew4" aria-label="新忍具暴击" /><b class="nj-cmp-diff" id="njCmpDiff4">—</b></div>
-            <div class="nj-compare-row"><span>抗暴</span><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpOld5" aria-label="旧忍具抗暴" /><input type="number" step="1" inputmode="numeric" data-nj-cmp="cmpNew5" aria-label="新忍具抗暴" /><b class="nj-cmp-diff" id="njCmpDiff5">—</b></div>
+            <div class="nj-compare-row"><span>生命</span><input type="number" step="any" inputmode="decimal" data-nj-cmp="cmpOld1" aria-label="旧忍具生命" /><input type="number" step="any" inputmode="decimal" data-nj-cmp="cmpNew1" aria-label="新忍具生命" /><b class="nj-cmp-diff" id="njCmpDiff1">—</b></div>
+            <div class="nj-compare-row"><span>攻击</span><input type="number" step="any" inputmode="decimal" data-nj-cmp="cmpOld2" aria-label="旧忍具攻击" /><input type="number" step="any" inputmode="decimal" data-nj-cmp="cmpNew2" aria-label="新忍具攻击" /><b class="nj-cmp-diff" id="njCmpDiff2">—</b></div>
+            <div class="nj-compare-row"><span>防御</span><input type="number" step="any" inputmode="decimal" data-nj-cmp="cmpOld3" aria-label="旧忍具防御" /><input type="number" step="any" inputmode="decimal" data-nj-cmp="cmpNew3" aria-label="新忍具防御" /><b class="nj-cmp-diff" id="njCmpDiff3">—</b></div>
+            <div class="nj-compare-row"><span>暴击</span><input type="number" step="any" inputmode="decimal" data-nj-cmp="cmpOld4" aria-label="旧忍具暴击" /><input type="number" step="any" inputmode="decimal" data-nj-cmp="cmpNew4" aria-label="新忍具暴击" /><b class="nj-cmp-diff" id="njCmpDiff4">—</b></div>
+            <div class="nj-compare-row"><span>抗暴</span><input type="number" step="any" inputmode="decimal" data-nj-cmp="cmpOld5" aria-label="旧忍具抗暴" /><input type="number" step="any" inputmode="decimal" data-nj-cmp="cmpNew5" aria-label="新忍具抗暴" /><b class="nj-cmp-diff" id="njCmpDiff5">—</b></div>
             <p class="nj-compare-note" id="njCmpNote">填基础数值</p>
           </div>
           <details>
@@ -5718,7 +5743,20 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         };
         function njEl(id) { return document.getElementById(id); }
         function njFmt(n) {
-          return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+          var v = Number(n) || 0;
+          return Math.trunc(v + (v >= 0 ? 1e-9 : -1e-9)).toString()
+            .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+        function njIntText(v) {
+          return String(Math.round(Number(v) || 0));
+        }
+        function njDecText(v) {
+          return String(Math.round(Number(v) * 1000000) / 1000000);
+        }
+        function njCmpHi(rg, idx) {
+          /* 属性上限可带小数尾巴（上限+0.999999）；该部位没有的
+             属性上限 0 不放开。强化等级 idx=0 计数整数。 */
+          return idx > 0 && rg[1] > 0 ? rg[1] + 0.999999 : rg[1];
         }
         function njMaxEnhance(level) {
           return level === 90 ? 20 : level === 130 ? 25 : 30;
@@ -5796,11 +5834,14 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           return [first[NJ_CMP_ATTR_IDX[i]] || 0,
             last[NJ_CMP_ATTR_IDX[i]] || 0];
         }
-        function njCmpClamp(raw, rg) {
+        function njCmpClamp(raw, rg, idx) {
           if (raw === "" || raw == null) return null;
           var n = Number(raw);
           if (!isFinite(n)) return null;
-          return Math.min(rg[1], Math.max(rg[0], Math.round(n)));
+          /* 强化等级计数整数；生命/攻击/防御/暴击/抗暴保留小数。 */
+          if (idx === 0)
+            return Math.min(rg[1], Math.max(rg[0], Math.round(n)));
+          return Math.min(njCmpHi(rg, idx), Math.max(rg[0], n));
         }
         function njNormalize() {
           if (NJ_LEVELS.indexOf(nj.oldLevel) === -1) nj.oldLevel = 150;
@@ -5840,8 +5881,9 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           ["old", "new"].forEach(function (side) {
             for (var i = 0; i < 6; i++) {
               var key = "cmp" + (side === "old" ? "Old" : "New") + i;
-              var v = njCmpClamp(nj[key], njCmpRange(side, i));
-              nj[key] = v == null ? "" : String(v);
+              var v = njCmpClamp(nj[key], njCmpRange(side, i), i);
+              nj[key] = v == null ? ""
+                : i === 0 ? njIntText(v) : njDecText(v);
             }
           });
         }
@@ -5933,8 +5975,9 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           /* 直接强化到不掉战力那一级（不继承，从 0 强化） */
           var directLv = -1;
           for (var lv = 0; lv <= newMax; lv++) {
-            if (Math.round(njPower(nj.newLevel, nj.part, lv)) >=
-                Math.round(oldPower)) { directLv = lv; break; }
+            if (njPower(nj.newLevel, nj.part, lv) >= oldPower) {
+              directLv = lv; break;
+            }
           }
           var directTarget = directLv === -1 ? newMax : directLv;
           var directCost = njCostSum(nj.newLevel, 4, nj.part, 0, directTarget);
@@ -5946,8 +5989,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             segs.push(njSeg("直接强化到 +" + directTarget + " 级",
               directLv === -1 ? "拉满" : "不掉战力",
               njDiffRow("战力",
-                Math.round(njPower(nj.newLevel, nj.part, directTarget)) -
-                Math.round(oldPower)) +
+                njPower(nj.newLevel, nj.part, directTarget) - oldPower) +
               njMatRow("材料总消耗", directCost[0], directCost[1])));
           } else {
             var inheritedLv = Math.max(0, nj.oldEnhance - nj.drop);
@@ -5960,8 +6002,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               String(nj.essence == null ? "" : nj.essence).trim() !== "";
             var stoneFilled =
               String(nj.stone == null ? "" : nj.stone).trim() !== "";
-            var inhRows = njDiffRow("战力",
-              Math.round(inhPower) - Math.round(oldPower)) +
+            var inhRows = njDiffRow("战力", inhPower - oldPower) +
               '<div class="kmc-seg-row"><span>继承消耗</span><b>' +
               "高级忍具精华 " + (essenceFilled ? njFmt(essence) : "—") +
               "、符石 " + (stoneFilled ? njFmt(inhStone) : "—") +
@@ -5970,8 +6011,9 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               nj.drop ? "折损 " + nj.drop + " 级" : "不折损", inhRows));
             var targetLv = -1;
             for (var lv2 = inheritedLv; lv2 <= newMax; lv2++) {
-              if (Math.round(njPower(nj.newLevel, nj.part, lv2)) >=
-                  Math.round(oldPower)) { targetLv = lv2; break; }
+              if (njPower(nj.newLevel, nj.part, lv2) >= oldPower) {
+                targetLv = lv2; break;
+              }
             }
             var finalLv = targetLv === -1 ? newMax : targetLv;
             var furtherCost = njCostSum(nj.newLevel, 4, nj.part,
@@ -5982,8 +6024,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                   ? "不掉战力 · 还要加 " + (finalLv - inheritedLv) + " 级"
                   : "不掉战力",
               njDiffRow("战力",
-                Math.round(njPower(nj.newLevel, nj.part, finalLv)) -
-                Math.round(oldPower)) +
+                njPower(nj.newLevel, nj.part, finalLv) - oldPower) +
               (finalLv > inheritedLv
                 ? njMatRow("再强化材料", furtherCost[0], furtherCost[1])
                 : "") +
@@ -6079,7 +6120,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               var idx = Number(key.slice(-1));
               var rg = njCmpRange(side, idx);
               input.min = rg[0];
-              input.max = rg[1];
+              input.max = njCmpHi(rg, idx);
               input.placeholder = "";
               input.removeAttribute("title");
               input.setAttribute("aria-label",
@@ -6096,6 +6137,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             if (!diffEl) continue;
             var oldRaw = String(nj["cmpOld" + i] == null ? "" : nj["cmpOld" + i]).trim();
             var newRaw = String(nj["cmpNew" + i] == null ? "" : nj["cmpNew" + i]).trim();
+            /* 差值用原始值算（属性带小数），显示 njFmt 截尾。 */
             var oldVal = Number(oldRaw), newVal = Number(newRaw);
             if (!oldRaw || !newRaw || !isFinite(oldVal) || !isFinite(newVal)) {
               diffEl.className = "nj-cmp-diff";
@@ -6234,19 +6276,27 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             input.addEventListener("input", function () {
               var rg = njCmpRange(side, idx);
               var raw = input.value;
+              /* 只有强化等级（idx=0）计数取整，属性框小数照填。 */
+              if (idx === 0 && raw !== "" && isFinite(Number(raw)) &&
+                  raw.indexOf(".") >= 0) {
+                raw = njIntText(Number(raw));
+                input.value = raw;
+              }
+              var hi = njCmpHi(rg, idx);
               if (raw !== "" && isFinite(Number(raw)) &&
-                  Math.round(Number(raw)) > rg[1]) {
-                raw = String(rg[1]);
+                  Number(raw) > hi) {
+                raw = idx === 0 ? njIntText(hi) : njDecText(hi);
                 input.value = raw;
               }
               nj[key] = raw; njSave(); njRenderCmp();
             });
             input.addEventListener("change", function () {
               var rg = njCmpRange(side, idx);
-              var v = njCmpClamp(input.value, rg);
+              var v = njCmpClamp(input.value, rg, idx);
               if (v == null) v = rg[0];
-              input.value = String(v);
-              nj[key] = String(v); njSave(); njRenderCmp();
+              var text = idx === 0 ? njIntText(v) : njDecText(v);
+              input.value = text;
+              nj[key] = text; njSave(); njRenderCmp();
             });
           });
         ["pwCollectTier", "pwPercentAtk", "pwPercentLife", "pwPercentDef"]
@@ -6437,11 +6487,11 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                 </span>
               </span></div>
             <label>当前等级
-              <input type="number" id="passLevel" inputmode="numeric" min="0" max="220" placeholder="如 120" /></label>
+              <input type="number" id="passLevel" inputmode="numeric" step="1" min="0" max="220" placeholder="如 120" /></label>
             <label><span id="passExpLabel">当前经验（0～999）</span>
-              <input type="number" id="passExp" inputmode="numeric" min="0" max="999" placeholder="0" /></label>
+              <input type="number" id="passExp" inputmode="decimal" step="any" min="0" max="999" placeholder="0" /></label>
             <label>本周还能拿多少经验
-              <input type="number" id="passThisWeek" inputmode="numeric" min="0" max="20000" value="9800" /></label>
+              <input type="number" id="passThisWeek" inputmode="decimal" step="any" min="0" max="20000" value="9800" /></label>
             <label>开始日期
               <input type="date" id="passStartDate" aria-label="开始日期" /></label>
             <label>结束日期
@@ -6449,11 +6499,11 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             <div class="pass-field">完整周（自动算）
               <output class="pass-auto" id="passWeeksOut" aria-live="polite">—</output></div>
             <label>每周能拿多少经验
-              <input type="number" id="passWeekly" inputmode="numeric" min="0" max="20000" value="9800" /></label>
+              <input type="number" id="passWeekly" inputmode="decimal" step="any" min="0" max="20000" value="9800" /></label>
             <label>当前传说币
-              <input type="number" id="passCoins" inputmode="numeric" min="0" placeholder="0" /></label>
+              <input type="number" id="passCoins" inputmode="numeric" step="1" min="0" placeholder="0" /></label>
             <label><span id="passPacksLabel">50级折扣包剩余次数</span>
-              <input type="number" id="passPacks" inputmode="numeric" min="0" max="3" value="3" /></label>
+              <input type="number" id="passPacks" inputmode="numeric" step="1" min="0" max="3" value="3" /></label>
           </div>
         </div>
         <div class="pass-card">
@@ -6498,9 +6548,9 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                 </span>
               </span></div>
             <label>已有碎片（这个忍者的）
-              <input type="number" id="passOwned" inputmode="numeric" min="0" max="400" placeholder="0" /></label>
+              <input type="number" id="passOwned" inputmode="numeric" step="1" min="0" max="400" placeholder="0" /></label>
             <label class="pass-wide">目标碎片数（一共想凑到，选星级自动填）
-              <input type="number" id="passTarget" inputmode="numeric" min="1" max="400" value="100" /></label>
+              <input type="number" id="passTarget" inputmode="numeric" step="1" min="1" max="400" value="100" /></label>
           </div>
         </div>
         <div class="pass-result" id="passResult" role="status"></div>
@@ -6528,7 +6578,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               </button>
               <button type="button" class="my-row" data-my-action="update" id="myUpdateRow">
                 <span class="my-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.7 6.3A8 8 0 1 0 20 13h-2.2a5.8 5.8 0 1 1-1.7-4.6L13.6 11H20V4.6z"/></svg></span>
-                <span class="my-main"><span class="my-title">检查更新</span><span class="my-sub" id="myUpdateSub">看看有没有新版本 · 当前 v2.2.11</span></span>
+                <span class="my-main"><span class="my-title">检查更新</span><span class="my-sub" id="myUpdateSub">看看有没有新版本 · 当前 v2.2.12</span></span>
                 <span class="my-chev" aria-hidden="true">›</span>
               </button>
               <button type="button" class="my-row" data-my-action="clear-cache" id="myClearCacheRow">
@@ -6729,7 +6779,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           <div class="download-text">
             <h2>安卓软件下载</h2>
           </div>
-          <a class="download-btn" href="https://github.com/lu074249-spec/LUAUG-releases/releases/download/v2.2.11/LUAUG.apk">下载安卓版 ↓</a>
+          <a class="download-btn" href="https://github.com/lu074249-spec/LUAUG-releases/releases/download/v2.2.12/LUAUG.apk">下载安卓版 ↓</a>
         </div>
       </section>
       <section aria-label="苹果手机添加到主屏幕" id="iosCard">
@@ -6811,11 +6861,11 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 
       var KANGMO_NEED = [0, 0, 2781, 5921, 8061, 11531, 17801, 22401, 22401, 29161, 32254, 36161, 40841, 44921, 49421, 54351];
       var LEVEL_EXP = [0,300,600,900,1200,1500,1800,2100,2400,2700,3000,3300,3700,4200,4800,5400,7100,8900,10900,12900,15000,17300,19800,22500,25400,28500,31941,35740,39905,44461,49429,54829,60701,67066,73956,81405,89436,98082,107380,117352,128208,140123,153280,167906,184201,202391,222713,245415,270752,298990,330406,365286,403926,446670,493917,546060,603437,666828,736822,814033,899090,992190,1093532,1203313,1321730,1448979,1585545,1731644,1887474,2053246,2229161,2415419,2612209,2819739,3035465,3259501,3491971,3732981,3982652,4241095,4508410,4784709,5070106,5364695,5668578,5981865,6304645,6637024,6979091,7330939,7692660,8064343,8446075,8837953,9240050,9652455,10075247,10508505,10952306,11406726,11875385,12361980,12873908,13418698,14004063,14637851,15328059,16082828,16910428,17815489,18798916,19861546,21004252,22227865,23533166,24920965,26392012,27947161,29587091,31312529,32825425,34423251,36021077,37618903,39117777,41314084,43612180,46012064,48513736,51117197,54920658,59824119,64727580,69631041,74534502,80137963,86341424,94244885,102648346,111951807,121987305,133022803,145058301,158074083,173119541,189164999,205710457,222755915,240301373,258346831,276892289,295947747,315513205,335588663,356174121,377269578,398915036,421110494,443855952,467151410,491816868,517302326,543607784,570733242,598678700,627814158,658139616,689655074,722360532,756255990,791351448,827646906,865142364,903837822,943733280]; 
-      var SWEEP_EXP = [[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[55,111,296],[61,122,326],[66,132,352],[71,143,382],[76,153,408],[81,162,432],[86,172,458],[90,181,482],[95,190,506],[99,199,530],[103,207,552],[107,215,574],[111,223,594],[115,230,614],[119,238,634],[122,245,654],[130,261,696],[139,279,744],[148,297,792],[157,315,840],[167,334,890],[177,354,944],[187,374,998],[197,394,1050],[207,415,1106],[218,436,1162],[229,458,1222],[240,480,1280],[251,503,1342],[263,526,1402],[275,550,1466],[287,574,1530],[308,616,1642],[331,662,1766],[356,713,1902],[363,726,1936],[368,736,1962],[372,744,1984],[374,748,1994],[384,768,2048],[394,789,2104],[404,809,2158],[413,826,2202],[422,844,2250],[452,905,2412],[463,927,2470],[474,948,2526],[484,968,2580],[488,976,2602],[492,985,2626],[496,993,2646],[501,1003,2672],[505,1011,2694],[509,1019,2716],[514,1028,2740],[518,1036,2760],[522,1045,2784],[526,1052,2804],[529,1059,2822],[534,1068,2846],[537,1075,2864],[541,1083,2886],[545,1090,2904],[549,1098,2926],[552,1105,2944],[556,1112,2964],[559,1119,2982],[562,1125,2998],[566,1132,3016],[568,1137,3030],[571,1143,3046],[574,1149,3062],[577,1154,3076],[580,1160,3092],[582,1165,3104],[586,1173,3126],[589,1179,3142],[592,1184,3156],[595,1190,3172],[598,1196,3188],[601,1203,3206],[605,1210,3224],[608,1216,3240],[611,1223,3260],[673,1346,3588],[676,1352,3604],[680,1360,3624],[683,1366,3640],[686,1373,3660],[689,1379,3676],[692,1385,3692],[696,1393,3712],[699,1399,3728],[703,1406,3748],[706,1412,3764],[710,1420,3784],[713,1427,3804],[716,1433,3820],[720,1440,3838],[723,1447,3856],[727,1454,3876],[730,1460,3892],[734,1468,3912],[737,1475,3932],[741,1482,3950],[744,1489,3968],[747,1495,3984],[751,1502,4004],[755,1511,4028],[758,1517,4044],[762,1524,4062],[765,1530,4078],[769,1539,4102],[773,1546,4120],[803,1607,4284],[834,1668,4446],[864,1729,4608],[895,1790,4772],[925,1851,4934],[956,1912,5096],[986,1973,5260],[1017,2034,5422],[1047,2095,5584],[1078,2156,5746],[1108,2217,5910],[1139,2278,6072],[1169,2338,6232],[1196,2392,6376],[1223,2446,6520],[1250,2500,6664],[1276,2552,6802],[1294,2589,6902],[1313,2626,7000],[1331,2663,7098],[1350,2700,7198],[1360,2720,7250],[1370,2740,7304],[1380,2760,7358],[1390,2780,7410],[1400,2800,7464],[1409,2818,7512],[1411,2823,7526],[1414,2828,7538],[1416,2833,7552],[1419,2838,7566],[1419,2839,7568],[1420,2840,7570],[1420,2841,7574],[1421,2842,7576],[1421,2843,7578]]; 
+      var SWEEP_EXP = [[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[50,100,200],[55,111,296],[61,122,326],[66,132,352],[71,143,382],[76,153,408],[81,162,432],[86,172,458],[90,181,482],[95,190,506],[99,199,530],[103,207,552],[107,215,574],[111,223,594],[115,230,614],[119,238,634],[122,245,654],[130,261,696],[139,279,744],[148,297,792],[157,315,840],[167,334,890],[177,354,944],[187,374,998],[197,394,1050],[207,415,1106],[218,436,1162],[229,458,1222],[240,480,1280],[251,503,1342],[263,526,1402],[275,550,1466],[287,574,1530],[308,616,1642],[331,662,1766],[356,713,1902],[363,726,1936],[368,736,1962],[372,744,1984],[374,748,1994],[384,768,2048],[394,789,2104],[404,809,2158],[413,826,2202],[422,844,2250],[452,905,2412],[463,927,2470],[474,948,2526],[484,968,2580],[488,976,2602],[492,985,2626],[496,993,2646],[501,1003,2672],[505,1011,2694],[509,1019,2716],[514,1028,2740],[518,1036,2760],[522,1045,2784],[526,1052,2804],[529,1059,2822],[534,1068,2846],[537,1075,2864],[541,1083,2886],[545,1090,2904],[549,1098,2926],[552,1105,2944],[556,1112,2964],[559,1119,2982],[562,1125,2998],[566,1132,3016],[568,1137,3030],[571,1143,3046],[574,1149,3062],[577,1154,3076],[580,1160,3092],[582,1165,3104],[586,1173,3126],[589,1179,3142],[592,1184,3156],[595,1190,3172],[598,1196,3188],[601,1203,3206],[605,1210,3224],[608,1216,3240],[611,1223,3260],[673,1346,3588],[676,1352,3604],[680,1360,3624],[683,1366,3640],[686,1373,3660],[689,1379,3676],[692,1385,3692],[696,1393,3712],[699,1399,3728],[703,1406,3748],[706,1412,3764],[710,1420,3784],[713,1427,3804],[716,1433,3820],[720,1440,3838],[723,1447,3856],[727,1454,3876],[730,1460,3892],[734,1468,3912],[737,1475,3932],[741,1482,3950],[744,1489,3968],[747,1495,3984],[751,1502,4004],[755,1511,4028],[758,1517,4044],[762,1524,4062],[765,1530,4078],[769,1539,4102],[773,1546,4120],[803,1607,4284],[834,1668,4446],[864,1729,4608],[895,1790,4772],[925,1851,4934],[956,1912,5096],[986,1973,5260],[1017,2034,5422],[1047,2095,5584],[1078,2156,5746],[1108,2217,5910],[1139,2278,6072],[1169,2338,6232],[1196,2392,6376],[1223,2446,6520],[1250,2500,6664],[1276,2552,6802],[1294,2589,6902],[1313,2626,7000],[1331,2663,7098],[1350,2700,7198],[1360,2720,7250],[1370,2740,7304],[1380,2760,7358],[1390,2780,7412],[1400,2800,7464],[1409,2818,7512],[1411,2823,7526],[1414,2828,7538],[1416,2833,7552],[1419,2838,7566],[1419,2839,7568],[1420,2840,7570],[1420,2841,7574],[1421,2842,7576],[1421,2843,7578]]; 
 
       var calc = { tier: 9, quality: "传说", cur: 0, tar: 20, pieces: 1, useProtect: true };
       var resolveCalc = { part: "耳环", tier: 3, quality: "传说", level: 20, pieces: 1 };
-      var levelCalc = { cur: null, tar: null, curExp: 0, chaoying: false, vTier: null };
+      var levelCalc = { cur: null, tar: null, curExp: 0, chaoying: false, vTier: null, doubleFengrao: false };
       var LEVEL_HINT = "";
 
       var build = {
@@ -6839,8 +6889,14 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                 ref: Math.max(0, Math.min(300, Math.round(Number(s2.refine) || 0))),
                 pos: (s2.pos || []).map(function (v) { return Math.round(v * 1000000) / 1000000; }),
                 kmF: !!s2.kmFilled,
+                kmB: s2.kmBase == null || !isFinite(Number(s2.kmBase))
+                  ? null : Number(s2.kmBase),
+                kmFor: s2.kmFor || null,
                 pick: slotPicks(s2).map(function (x) {
-                  return { k: x.k, p: Math.round(x.p * 1000000) / 1000000, f: !!x.f };
+                  return { k: x.k, p: Math.round(x.p * 1000000) / 1000000,
+                    f: !!x.f,
+                    b: x.b == null || !isFinite(Number(x.b)) ? null : Number(x.b),
+                    bf: x.bf || null };
                 }) };
             }),
             active: build.active, upperOnly: !!build.upperOnly,
@@ -6873,20 +6929,28 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               var fallbackPos = data.upperOnly ? 1 : 0;
               var pos = [0, 1, 2, 3, 4, 5].map(function (j) {
                 var v = Array.isArray(s2.pos) ? Number(s2.pos[j]) : NaN;
-                return isFinite(v) ? Math.min(1, Math.max(0, v)) : fallbackPos;
+                /* pos[0] 抗魔占比可略超 1（上限外小数尾巴）。 */
+                return isFinite(v)
+                  ? Math.min(j === 0 ? 2 : 1, Math.max(0, v)) : fallbackPos;
               });
 
               var pick = Array.isArray(s2.pick) ? s2.pick.map(function (x, xi) {
                 if (!x || typeof x !== "object") return x;
                 var defK = (PART_PICK_DEFAULT[PARTS[i]] || ["atk", "atk", "atk"])[xi];
                 return { k: x.k, p: x.p,
-                  f: x.f === true || (x.f === undefined && (Number(x.p) > 0 || x.k !== defK)) };
+                  f: x.f === true || (x.f === undefined && (Number(x.p) > 0 || x.k !== defK)),
+                  b: x.b != null && isFinite(Number(x.b)) && Number(x.b) > 0
+                    ? Number(x.b) : null,
+                  bf: typeof x.bf === "string" ? x.bf : null };
               }) : null;
               var refSteps = Math.round(Number(s2.ref));
               return { part: PARTS[i], tier: tier, quality: s2.quality,
                 level: Math.min(level, maxEnhanceLv(tier)), empty: !!s2.empty, pos: pos,
                 refine: isFinite(refSteps) ? Math.max(0, Math.min(300, refSteps)) : 0,
                 kmFilled: s2.kmF === true || (s2.kmF === undefined && pos[0] > 0),
+                kmBase: s2.kmB != null && isFinite(Number(s2.kmB))
+                  ? Number(s2.kmB) : null,
+                kmFor: typeof s2.kmFor === "string" ? s2.kmFor : null,
                 pick: pick };
             });
             var parsed = { slots: slots, valid: valid, data: data };
@@ -6925,8 +6989,22 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         if (build.upperOnly && !buildUpperSnapshot) syncBuildLevelsToUpper();
       }
 
-      var NUM_FMT = new Intl.NumberFormat("zh-CN");
-      function fmt(n) { return NUM_FMT.format(n); }
+      var NUM_FMT = new Intl.NumberFormat("zh-CN",
+        { maximumFractionDigits: 0 });
+      /* 全页面：计算保留小数原始值，显示才截尾（向零）。 */
+      function fmt(n) {
+        var v = Number(n) || 0;
+        return NUM_FMT.format(Math.trunc(v + (v >= 0 ? 1e-9 : -1e-9)));
+      }
+      /* 经验页数据（经验/体力等）显示向上取整，内部仍保留小数计算；
+         减极小误差，避免整数被浮点尾巴多进一位。 */
+      function fmtUp(n) {
+        var v = Number(n) || 0;
+        return NUM_FMT.format(Math.ceil(v - Math.max(1e-9, Math.abs(v) * 1e-12)) || 0);
+      }
+      function decText(v) {
+        return String(Math.round(Number(v) * 1000000) / 1000000);
+      }
       function el(id) { return document.getElementById(id); }
 
       function setHtml(node, html) {
@@ -7139,7 +7217,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
       function refineAdd(base, slot, r) {
         var steps = refineSteps(slot, r);
         if (!steps || !base) return 0;
-        return Math.floor(base * steps * REFINE.perStepPct / 100 + 1e-9);
+        return base * steps * REFINE.perStepPct / 100;
       }
       function refineRunePct(slot, r) {
         return Math.floor(refineSteps(slot, r) / REFINE.stepsPerLevel) *
@@ -7169,20 +7247,37 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         params: function () { return REFINE; },
         apply: applyRefineParams,
         add: function (base, steps) {
-          return Math.floor(base * steps * REFINE.perStepPct / 100 + 1e-9);
+          return base * steps * REFINE.perStepPct / 100;
         },
         costSum: refineCostSum, capSteps: refineCapSteps
       };
 
-      function kangmoPerLevel(base) { return Math.floor((base || 0) * 5 / 100); }
-      function kangmoEnhanced(base, level) {
-        return (base || 0) + (level > 0 ? level : 0) * kangmoPerLevel(base);
+      function kangmoPerLevel(base) { return (base || 0) * 5 / 100; }
+      /* 小数口径：原始值 = 基础值×(1+强化%+精炼%)，中间不截尾；
+         单件显示截尾。抗魔合计先加原始值再截尾；三行属性合计
+         按每行显示截尾后相加，与游戏逐项显示一致（原始尾巴
+         跨行累加会多出数，截图六件攻击会多 2）。基础值（抗魔和
+         三行属性都一样）可带小数，范围下限到上限+1 以下，
+         不编造尾巴：填整数基础值就只算整数基础值。 */
+      function clampTailBase(v, lo, hi) {
+        return Math.min(hi + 0.999999, Math.max(lo, v));
       }
-      
+      function truncVal(v) {
+        return Math.trunc(v + (v >= 0 ? 1e-9 : -1e-9));
+      }
+      function kangmoRaw(base, level, steps) {
+        return (base || 0) * (1 + (level > 0 ? level : 0) * 5 / 100 +
+          (steps > 0 ? steps : 0) * REFINE.perStepPct / 100);
+      }
+      function kangmoEnhanced(base, level) {
+        return truncVal(kangmoRaw(base, level, 0));
+      }
+      function enhancedRaw(v, level, magic) {
+        return (v || 0) * (1 + (level > 0 ? level : 0) *
+          (magic ? 5 : 10) / 100);
+      }
       function enhancedValue(v, level, magic) {
-        if (!v || !level || level < 0) return v;
-        if (magic) return kangmoEnhanced(v, level);
-        return v + Math.floor(v * level * 10 / 100);
+        return truncVal(enhancedRaw(v, level, magic));
       }
       function slotBaseRange(r, d) {
         var lo = r[d.lo], hi = r[d.hi];
@@ -7194,12 +7289,27 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
       }
       function slotStatRange(slot, r, d) {
         var rg = slotBaseRange(r, d);
-        return [enhancedValue(rg[0], slot.level, d.magic),
-          enhancedValue(rg[1], slot.level, d.magic)];
+        /* 填框是强化后总值：下限=基础下限原始值，
+           上限=基础上限带小数尾巴（上限+0.999999）的原始值。 */
+        return [enhancedRaw(rg[0], slot.level, d.magic),
+          enhancedRaw(rg[1] > 0 ? rg[1] + 0.999999 : rg[1],
+            slot.level, d.magic)];
+      }
+      function baseFromEnhanced(v, level, rg) {
+        var factor = 1 + (level > 0 ? level : 0) * 10 / 100;
+        /* 填强化后总值（可带小数），反推基础值保留小数不取整。 */
+        return clampTailBase(v / factor, rg[0], rg[1]);
       }
       function pickBaseValue(slot, r, pick) {
         var d = buildStatDef(pick.k), rg = slotBaseRange(r, d);
-        return Math.round(rg[0] + Math.min(1, Math.max(0, pick.p)) * (rg[1] - rg[0]));
+        if (pick.b != null && isFinite(Number(pick.b)) &&
+            (!pick.bf || pick.bf === slot.tier + "|" + slot.quality)) {
+          return clampTailBase(Number(pick.b), rg[0], rg[1]);
+        }
+        var disp = slotStatRange(slot, r, d);
+        var v = disp[0] +
+          Math.min(1, Math.max(0, pick.p)) * (disp[1] - disp[0]);
+        return baseFromEnhanced(v, slot.level, rg);
       }
 
        
@@ -7227,47 +7337,69 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           if (!isFinite(pv)) {
             pv = slot.pos && isFinite(slot.pos[d.idx]) ? slot.pos[d.idx] : 0;
           }
-          out.push({ k: key, p: Math.min(1, Math.max(0, pv)), f: !!item.f });
+          out.push({ k: key, p: Math.min(1, Math.max(0, pv)), f: !!item.f,
+            b: item.b != null && isFinite(Number(item.b)) && Number(item.b) > 0
+              ? Number(item.b) : null,
+            bf: typeof item.bf === "string" ? item.bf : null });
         }
         slot.pick = out;
         return out;
       }
+      function pickActualRaw(slot, r, pick) {
+        return enhancedRaw(pickBaseValue(slot, r, pick), slot.level, false);
+      }
+      /* 单件填框显示截尾；确认时没改显示值就保留原基础小数。 */
       function pickActual(slot, r, pick) {
-        var d = buildStatDef(pick.k), rg = slotStatRange(slot, r, d);
-        return Math.round(rg[0] + Math.min(1, Math.max(0, pick.p)) * (rg[1] - rg[0]));
+        return truncVal(pickActualRaw(slot, r, pick));
       }
 
+      /* 抗魔统一口径（三开关共用）：只看上限用上限基础值（等级已同步满级，
+         关掉由快照恢复原等级）；其余模式填过抗魔的件用填的值，
+         没填的按下限算并计入合计，不整件消失。 */
       function slotKangmoBase(slot, r) {
+        if (build.upperOnly) return r[16];
+        if (!slot.kmFilled) return r[15];
+        if (slot.kmBase != null && isFinite(Number(slot.kmBase)) &&
+            (!slot.kmFor || slot.kmFor === slot.tier + "|" + slot.quality)) {
+          return clampTailBase(Number(slot.kmBase), r[15], r[16]);
+        }
         var pos = slot.pos && isFinite(slot.pos[0]) ? slot.pos[0] : 0;
-        return Math.round(r[15] + Math.min(1, Math.max(0, pos)) * (r[16] - r[15]));
+        if (slot.kmBase == null && pos <= 1) {
+          /* 旧存档只有占比：恢复原整数基础值，不掉数。 */
+          return Math.round(r[15] +
+            Math.min(1, Math.max(0, pos)) * (r[16] - r[15]));
+        }
+        return clampTailBase(r[15] + Math.max(0, pos) * (r[16] - r[15]),
+          r[15], r[16]);
       }
-
+      function slotKangmoRaw(slot, r) {
+        return kangmoRaw(slotKangmoBase(slot, r), slot.level,
+          refineSteps(slot, r));
+      }
       function slotKangmoValue(slot, r) {
-        var base = build.fillKangmo ? slotKangmoBase(slot, r)
-          : r[build.upperOnly ? 16 : 15];
-        return kangmoEnhanced(base, slot.level) + refineAdd(base, slot, r);
+        return truncVal(slotKangmoRaw(slot, r));
       }
-
       function kangmoParts(slot, r) {
-        var base = build.fillKangmo ? slotKangmoBase(slot, r)
-          : r[build.upperOnly ? 16 : 15];
-        return { baseText: fmt(base), perText: fmt(kangmoPerLevel(base)),
-          afterText: fmt(kangmoEnhanced(base, slot.level) + refineAdd(base, slot, r)) };
+        var base = slotKangmoBase(slot, r);
+        /* 内部保留小数尾巴，所有显示只截尾成整数。 */
+        return { baseText: String(truncVal(base)),
+          perText: String(truncVal(kangmoPerLevel(base))),
+          afterText: fmt(slotKangmoValue(slot, r)) };
       }
-
       function buildInputRange(slot, r, d) {
-        if (d.key === "kangmo" && build.fillKangmo) return [r[15], r[16]];
-        return slotStatRange(slot, r, d);
+        if (d.key === "kangmo" && build.fillKangmo)
+          return [r[15], r[16] + 0.999999];
+        var rg = slotStatRange(slot, r, d);
+        return rg;
       }
-      
       function buildKangmoTotal() {
         var total = 0;
         build.slots.forEach(function (slot2) {
           var r2 = buildRowData(slot2);
           if (!r2) return;
-          total += slotKangmoValue(slot2, r2);
+          total += slotKangmoRaw(slot2, r2);
         });
-        return total;
+        return truncVal(total);
       }
 
       function canPickTier(slot, tier, total) {
@@ -7360,6 +7492,9 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         });
         var input = el("buildRefineInput");
         if (input) input.oninput = function () {
+          if (input.value !== "" && isFinite(Number(input.value)) &&
+              input.value.indexOf(".") >= 0)
+            input.value = String(Math.round(Number(input.value)));
           var v = Math.round(Number(input.value));
           if (input.value === "" || !isFinite(v)) return;
           v = Math.max(0, Math.min(capLv, v));
@@ -7451,17 +7586,10 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         }
 
         var equipped = rows.filter(function (r) { return r; });
+        /* 顶部抗魔条与下面解锁阶位判断共用同一个总数。 */
         var kmTotal = buildKangmoTotal();
-        var kmLo = 0, kmHi = 0;
-        build.slots.forEach(function (slot2, i2) {
-          var r2 = rows[i2];
-          if (!r2) return;
-          kmLo += enhancedValue(r2[15], slot2.level, true) + refineAdd(r2[15], slot2, r2);
-          kmHi += enhancedValue(r2[16], slot2.level, true) + refineAdd(r2[16], slot2, r2);
-        });
         el("kangmoValue").textContent = equipped.length === 0 ? "0"
-          : (build.fillKangmo ? fmt(kmTotal)
-            : fmt(build.upperOnly ? kmHi : kmLo));
+          : fmt(kmTotal);
         
         var kmLen = el("kangmoValue").textContent.length;
         el("kangmoValue").style.fontSize = (kmLen <= 1 ? 13.5 : kmLen <= 4 ? 12.5 : kmLen <= 6 ? 11.8 : kmLen <= 9 ? 10.8 : 9.8) + "cqw";
@@ -7532,21 +7660,25 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                 '<select data-build-quick-pick="' + pi + '" aria-label="第' + (pi + 1) +
                 '行选属性">' + opts + "</select>" +
                 '<input type="number" id="' + inputId + '" data-build-quick="row:' + pi + '"' +
-                ' min="' + rg[0] + '" max="' + rg[1] + '" step="1" inputmode="numeric"' +
+                ' min="' + decText(rg[0]) + '" max="' + decText(rg[1]) +
+                '" step="any" inputmode="decimal"' +
                 ' value="' + pickActual(slot, cur, pick) + '"' +
                 ' aria-label="' + cur[0] + d.label + '数值（小框）" /></div>';
             }).join("");
           }
           if (build.fillKangmo) {
-            var kmRg = [cur[15], cur[16]], kmBase = slotKangmoBase(slot, cur);
+            var kmRg = [cur[15], cur[16] + 0.999999],
+              kmBase = slotKangmoBase(slot, cur);
             quickRowsHtml += '<div class="build-stat-row stat-kangmo">' +
               '<label for="buildQuick-kangmo">抗魔</label>' +
               '<input type="number" id="buildQuick-kangmo" data-build-quick="kangmo"' +
-              ' min="' + kmRg[0] + '" max="' + kmRg[1] + '" step="1" inputmode="numeric"' +
-              ' value="' + kmBase + '"' +
+              ' min="' + kmRg[0] + '" max="' + kmRg[1] +
+              '" step="any" inputmode="decimal"' +
+              ' value="' + Math.trunc(kmBase) + '"' +
               ' aria-label="' + cur[0] + '抗魔数值（小框）" /></div>' +
               '<p class="build-quick-km-detail" id="buildQuickKmDetail">+' + slot.level +
-              " 级后 " + fmt(kangmoEnhanced(kmBase, slot.level) + refineAdd(kmBase, slot, cur)) + "</p>";
+              " 级后 " + fmt(kangmoRaw(kmBase, slot.level,
+                refineSteps(slot, cur))) + "</p>";
           }
           setHtml(quick,
             "<h4>" + cur[0] + " · " +
@@ -7566,16 +7698,21 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           quick.querySelectorAll("[data-build-quick]").forEach(function (input) {
 
             function lockQuickValue(lockLow) {
+              /* 三行属性和抗魔都可填小数：超上限锁上限，
+                 确认（失焦）低于下限锁下限，区间内不改打字内容。 */
               var lo = Number(input.min), hi = Number(input.max);
-              var v = Math.round(Number(input.value));
+              var v = Number(input.value);
               if (input.value === "" || !isFinite(v)) {
                 if (!lockLow) return;
                 v = lo;
-              } else if (v > hi) v = hi;
-              else if (lockLow && v < lo) v = lo;
-              else return;
-              if (input.value !== String(v)) {
-                input.value = String(v);
+              } else {
+                if (v > hi) v = hi;
+                else if (lockLow && v < lo) v = lo;
+                else return;
+              }
+              var text = decText(v);
+              if (input.value !== text) {
+                input.value = text;
                 input.dataset.dirty = "1";
               }
             }
@@ -7583,11 +7720,15 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                
               if (input.getAttribute("data-build-quick") !== "kangmo") return;
               var kmDetail = el("buildQuickKmDetail");
-              var kmV = Math.round(Number(input.value));
+              var kmV = Number(input.value);
               if (kmDetail && input.value !== "" && isFinite(kmV) &&
                   kmV >= Number(input.min) && kmV <= Number(input.max)) {
+                /* 框里只显示整数：整数没变时按原基础小数尾巴算，
+                   显示仍截尾成整数，不掉数。 */
+                var kmRawBase = kmV === Math.trunc(slotKangmoBase(slot, cur))
+                  ? slotKangmoBase(slot, cur) : kmV;
                 kmDetail.textContent = "+" + slot.level + " 级后 " +
-                  fmt(kangmoEnhanced(kmV, slot.level) + refineAdd(kmV, slot, cur));
+                  fmt(kangmoRaw(kmRawBase, slot.level, refineSteps(slot, cur)));
               }
             }
             input.addEventListener("input", function () {
@@ -7612,7 +7753,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               var oldPick = slotPicks(slot)[pi];
               input.dataset.dirty = "1";
               input.min = rg[0]; input.max = rg[1];
-              input.value = String(Math.round(
+              input.value = String(truncVal(
                 rg[0] + Math.min(1, Math.max(0, oldPick.p)) * (rg[1] - rg[0])));
               input.setAttribute("aria-label", cur[0] + d.label + "数值（小框）");
             });
@@ -7628,32 +7769,28 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             var r2 = rows[i2];
             if (!r2) return;
             if (d.key === "kangmo") {
-              if (autoBound) {
-                filledCount++;
-                var kmBase2 = r2[build.upperOnly ? 16 : 15];
-                total += enhancedValue(kmBase2, slot2.level, true) +
-                  refineAdd(kmBase2, slot2, r2);
-                return;
-              }
-              if (!slot2.kmFilled) return;
+              /* 与顶部条、解锁判断同一口径：已穿的每件都计入，
+                 填过用填值、没填按下限、只看上限用上限满级。 */
               filledCount++;
-              var kmFilledBase = slotKangmoBase(slot2, r2);
-              total += kangmoEnhanced(kmFilledBase, slot2.level) +
-                refineAdd(kmFilledBase, slot2, r2);
+              total += slotKangmoRaw(slot2, r2);
               return;
             }
             slotPicks(slot2).forEach(function (pick) {
               if (pick.k !== d.key) return;
               if (autoBound) {
                 filledCount++;
-                total += slotStatRange(slot2, r2, d)[build.upperOnly ? 1 : 0] +
-                  refineAdd(slotBaseRange(r2, d)[build.upperOnly ? 1 : 0], slot2, r2);
+                var boundBase =
+                  slotBaseRange(r2, d)[build.upperOnly ? 1 : 0];
+                /* 三行属性每行先截尾再相加，与逐项显示一致；
+                   抗魔在上面单独走原始值先加后截尾。 */
+                total += truncVal(enhancedRaw(boundBase, slot2.level, false) +
+                  refineAdd(boundBase, slot2, r2));
                 return;
               }
               if (!pick.f) return;
               filledCount++;
-              total += pickActual(slot2, r2, pick) +
-                refineAdd(pickBaseValue(slot2, r2, pick), slot2, r2);
+              total += truncVal(pickActualRaw(slot2, r2, pick) +
+                refineAdd(pickBaseValue(slot2, r2, pick), slot2, r2));
             });
           });
           if (!filledCount) return "";
@@ -7695,10 +7832,12 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           var d = buildStatDef(pickKey || "kangmo");
           var rg = buildInputRange(slot, cur, d);
            
-          var v = Math.round(Number(input.value));
+          var v = Number(input.value);
           if (!isFinite(v) || input.value === "") v = rg[0];
           else v = Math.min(rg[1], Math.max(rg[0], v));
-          input.value = String(v);
+          if (key === "kangmo" && v === Math.trunc(slotKangmoBase(slot, cur)))
+            v = slotKangmoBase(slot, cur);
+          input.value = decText(Math.trunc(v));
           pending.push({ d: d, rg: rg, v: v, pickKey: pickKey,
             row: key.indexOf("row:") === 0 ? Number(key.split(":")[1]) : -1 });
         });
@@ -7707,8 +7846,23 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         pending.forEach(function (item) {
           var pv = item.rg[1] === item.rg[0] ? 0
             : (item.v - item.rg[0]) / (item.rg[1] - item.rg[0]);
-          if (item.row >= 0) picksNow[item.row] = { k: item.pickKey, p: pv, f: true };
-          else { slot.pos[item.d.idx] = pv; slot.kmFilled = true; }
+          if (item.row >= 0) {
+            var oldPick = picksNow[item.row];
+            if (oldPick.f && oldPick.k === item.pickKey &&
+                item.v === pickActual(slot, cur, oldPick)) {
+              /* 显示截尾值没变：保留原基础值（含小数尾巴），不掉数。 */
+              picksNow[item.row] = oldPick;
+            } else {
+              picksNow[item.row] = { k: item.pickKey, p: pv, f: true,
+                b: baseFromEnhanced(item.v, slot.level,
+                  slotBaseRange(cur, item.d)),
+                bf: slot.tier + "|" + slot.quality };
+            }
+          } else {
+            slot.pos[item.d.idx] = pv; slot.kmFilled = true;
+            slot.kmBase = item.v;
+            slot.kmFor = slot.tier + "|" + slot.quality;
+          }
         });
         slot.pick = picksNow;
         build.expanded = false;
@@ -7753,12 +7907,26 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           }
           var d = buildStatDef(pickKey || "kangmo");
           var rg = buildInputRange(slot, cur, d);
-          var v = Math.round(Number(input.value));
+          var v = Number(input.value);
           if (!isFinite(v) || input.value === "") return;
           v = Math.min(rg[1], Math.max(rg[0], v));
+          /* 抗魔显示整数没变：保留原基础小数尾巴，切换不掉数。 */
+          if (row < 0 && v === Math.trunc(slotKangmoBase(slot, cur)))
+            v = slotKangmoBase(slot, cur);
           var pv = rg[1] === rg[0] ? 0 : (v - rg[0]) / (rg[1] - rg[0]);
-          if (row >= 0) picksNow[row] = { k: pickKey, p: pv, f: true };
-          else { slot.pos[d.idx] = pv; slot.kmFilled = true; }
+          if (row >= 0) {
+            var oldPick2 = picksNow[row];
+            if (!(oldPick2.f && oldPick2.k === pickKey &&
+                v === pickActual(slot, cur, oldPick2))) {
+              picksNow[row] = { k: pickKey, p: pv, f: true,
+                b: baseFromEnhanced(v, slot.level, slotBaseRange(cur, d)),
+                bf: slot.tier + "|" + slot.quality };
+            }
+          } else {
+            slot.pos[d.idx] = pv; slot.kmFilled = true;
+            slot.kmBase = v;
+            slot.kmFor = slot.tier + "|" + slot.quality;
+          }
           changed = true;
         });
         if (changed) slot.pick = picksNow;
@@ -7965,8 +8133,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
       }
 
       function numVal(id) {
+        /* 体力/经验值保留小数；购买次数等计数在用处单独取整。 */
         var v = Number(el(id).value);
-         
         return isFinite(v) && v > 0 ? Math.min(v, 1e12) : 0;
       }
 
@@ -7974,24 +8142,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 
       
       var farmMode = null;
-      var FARM_NAMES = { equip: "装备", xiuluo: "修罗", eliteEquip: "精英副本+装备", eliteXiuluo: "精英副本+修罗" };
 
-      var ELITE_MAX_CHAPTERS = 45;
-      function eliteRawInput() {
-        var raw = el("eliteRuns").value.trim();
-        if (raw === "") return null;
-        var v = Number(raw);
-        return isFinite(v) && v >= 0 ? Math.floor(v) : null;
-      }
-      function eliteChaptersInput() {
-        var v = eliteRawInput();
-        return v === null ? null : Math.min(v, ELITE_MAX_CHAPTERS);
-      }
-      function eliteOverLimit() {
-        var v = eliteRawInput();
-        return v !== null && v > ELITE_MAX_CHAPTERS;
-      }
-      
       var eliteToastTimer = null;
       function showElitePrompt(msg) {
         var toast = el("eliteToast");
@@ -8008,29 +8159,6 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         toast.textContent = "";
       }
 
-      function showEliteFillPrompt(msg) {
-        var a = eliteChaptersInput();
-        if (a !== null && a > 0) {
-          hideElitePrompt();
-          clearEliteFlag();
-          return false;
-        }
-        flagEliteInput();
-        showElitePrompt(msg);
-        return true;
-      }
-      function flagEliteInput() {
-        var input = el("eliteRuns");
-        input.setAttribute("aria-invalid", "true");
-        input.classList.remove("elite-shake");
-        void input.offsetWidth;
-        input.classList.add("elite-shake");
-      }
-      function clearEliteFlag() {
-        var input = el("eliteRuns");
-        input.removeAttribute("aria-invalid");
-        input.classList.remove("elite-shake");
-      }
       function cardDays(id) {
         var raw = el(id).value.trim();
         if (raw === "") return 0;
@@ -8042,40 +8170,57 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         return (cardDays("smallCardDays") > 0 ? 50 : 0) + (cardDays("bigCardDays") > 0 ? 100 : 0);
       }
       
+      /* 每日增长体力框（默认240）就是每日恢复基数，替换原来写死的150，
+         不和旧基数叠加。
+         一乐拉面没开超影默认150，开超影框里自动变300，关掉恢复打开前的值；
+         一乐150→300就是超影的体力好处，不再另外叠加超影体力。
+         对比框算另一边时，开的那边按300、关的那边按打开前的值。
+         好友赠送体力按每天填，直接计入每日体力，不除以7；
+         心悦会员按每周填，摊到每天除以7；
+         一个月内活动体力按一个月总量填，摊到每天除以30。 */
+      var ramenBeforeChaoying = null;
+      function ramenStaminaFor(chaoying) {
+        if (chaoying === levelCalc.chaoying) return numVal("dailyStamina");
+        if (chaoying) return 300;
+        if (ramenBeforeChaoying === null) return 150;
+        var before = Number(ramenBeforeChaoying);
+        return isFinite(before) && before > 0 ? Math.min(before, 1e12) : 0;
+      }
+      /* V特权每周额外体力并入选V等级：V10以下每周100、V10–V13 每周150、
+         V15 每周200，摊到每天除以7。V14的数还没给，不编造、不加。 */
+      var V_TIER_WEEKLY_STAMINA = { below10: 100, v10_13: 150, v15: 200 };
+      function vTierStaminaPerDay() {
+        return (V_TIER_WEEKLY_STAMINA[levelCalc.vTier] || 0) / 7;
+      }
       function totalStaminaFor(chaoying) {
-        return numVal("dailyStamina") + Math.floor(numVal("buyStamina")) * 50 + numVal("extraStamina") / 7 + (chaoying ? 300 : 150);
+        return numVal("dailyGrowthStamina") + ramenStaminaFor(chaoying) +
+          Math.floor(numVal("buyStamina")) * 50 +
+          numVal("extraStamina") + numVal("outsideStamina") / 7 +
+          numVal("monthActivityStamina") / 30 +
+          vTierStaminaPerDay();
       }
       
+      /* 装备 / 精英+装备 / 精英+修罗三个模式开关互斥；
+         精英+装备、精英+修罗开了先默认扫四章精英（每章 3 次、共 12 次、120 体力），
+         剩下的体力再按装备（普通，5 体力一次）或修罗（20 体力一次）扫；
+         单独装备和三个都不开时不扫精英，体力全按装备（普通）扫。
+         体力尾巴保留小数直接折经验（和外部站 3A+修罗同口径），
+         不按整次向下取整把不足一次的体力丢掉；页面显示仍是整数天数。 */
       function farmBreakdown(stamina) {
         var row = levelCalc.cur === null ? null : SWEEP_EXP[levelCalc.cur - 1];
-        var filledA = eliteChaptersInput();
-        
-        var hasElite = filledA !== null && filledA > 0 &&
-          (farmMode === "eliteEquip" || farmMode === "eliteXiuluo" || farmMode === null);
-        var eliteRuns = hasElite
-          ? Math.min(filledA * 3, Math.floor(stamina / 10))
-          : 0;
-        var restStamina = stamina - eliteRuns * 10;
-        var restType = (farmMode === "eliteXiuluo" || farmMode === "xiuluo") ? 2 : 0;
-        var restRuns = Math.floor(restStamina / [5, 10, 20][restType]);
-        var eliteExp = row === null ? null : eliteRuns * row[1];
+        var eliteOn = farmMode === "eliteEquip" || farmMode === "eliteXiuluo";
+        var fixedStamina = eliteOn ? Math.min(120, stamina) : 0;
+        var fixedRuns = fixedStamina / 10;
+        var restStamina = stamina - fixedStamina;
+        var restType = farmMode === "eliteXiuluo" ? 2 : 0;
+        var restRuns = restStamina / [5, 10, 20][restType];
+        var fixedExp = row === null ? null : fixedRuns * row[1];
         var restExp = row === null ? null : restRuns * row[restType];
         return {
-          filledA: filledA,
-          hasElite: hasElite,
-          capped: filledA !== null && filledA * 3 > eliteRuns && hasElite,
-          overCapped: eliteOverLimit(),
-          eliteRuns: eliteRuns,
-          eliteStamina: eliteRuns * 10,
-          eliteExp: eliteExp,
-          restStamina: restStamina,
+          fixedRuns: fixedRuns,
           restType: restType,
-          restName: farmMode === "eliteEquip" || farmMode === "equip" ? "装备"
-            : (farmMode === "eliteXiuluo" || farmMode === "xiuluo") ? "修罗"
-            : "普通",
           restRuns: restRuns,
-          restExp: restExp,
-          totalExp: row === null ? 0 : eliteExp + restExp
+          totalExp: row === null ? 0 : fixedExp + restExp
         };
       }
       function sweepExpFor(stamina) {
@@ -8087,30 +8232,88 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-sweep-type")) === t));
         });
       }
-      /* V特权只加丰饶经验：默认未选（不生效），点选后才算，
-         V10以下无加成、V10–V13 +20%、V14–V15 +30%，与超影倍率相乘。 */
-      var V_TIER_BONUS = { below10: 0, v10_13: 0.2, v14_15: 0.3 };
+      /* 隐藏经验分两份：丰饶经验和宝箱经验分开算。
+         丰饶=基础数+V特权百分比×基础数+超影30%×基础数，相加口径
+         （即基础×(1+V特权百分比+超影30%)，超影没开时超影项为0），
+         不用基础×(1+V)×1.3叠乘；宝箱不乘这两项。
+         V特权默认未选（不生效），点选后才算，
+         V10以下（不包含V10）+10%、V10–V13 +20%、V14 +30%、V15 +50%。
+         隐藏数据按当前等级自动取：与一次固定副本经验成比例，
+         110 级前后系数不同；内部保留小数，页面不显示这些数值。
+         表里的那一份是已含 V10 加成（+20%）的数，先除回 1.2 再按所选档加。 */
+      var V_TIER_BONUS = { below10: 0.1, v10_13: 0.2, v14: 0.3, v15: 0.5 };
       function setVTier(tier) {
+        /* 旧存档的 v14_15 是原来合并档（+30%），迁到 V14 保持原数，
+           V15 的 +50% 要用户自己点选才生效。 */
+        if (tier === "v14_15") tier = "v14";
         levelCalc.vTier = tier && Object.prototype.hasOwnProperty.call(V_TIER_BONUS, tier) ? tier : null;
         document.querySelectorAll("[data-v-tier]").forEach(function (b) {
           b.setAttribute("aria-pressed", String(b.getAttribute("data-v-tier") === levelCalc.vTier));
         });
       }
+      var HIDDEN_EXP_COEF = {
+        pre110: [71.04427804612463, 11.27600804270206, 15.887999680771824, 20.297979475862775],
+        from110: [71.08750787916748, 11.847722955402014, 14.462305936333703, 21.32518184501283]
+      };
+      function hiddenExpFor(chaoying, vBonus) {
+        if (levelCalc.cur === null) return 0;
+        var per = SWEEP_EXP[levelCalc.cur - 1][1];
+        var k = levelCalc.cur < 110 ? HIDDEN_EXP_COEF.pre110 : HIDDEN_EXP_COEF.from110;
+        var fengraoBase = k[0] / 1.2 * per;
+        var fengrao = fengraoBase * (1 + vBonus + (chaoying ? 0.3 : 0));
+        var boxes = (k[1] + k[2] + k[3]) * per;
+        return fengrao + boxes;
+      }
       function dailyExpFor(chaoying) {
         var vBonus = levelCalc.vTier ? V_TIER_BONUS[levelCalc.vTier] : 0;
-        var fengrao = numVal("fengraoExp") * (chaoying ? 1.3 : 1) * (1 + vBonus);
         var sweepExp = sweepExpFor(totalStaminaFor(chaoying));
-        return Math.round(sweepExp + numVal("otherExp") + fengrao);
+        return sweepExp + hiddenExpFor(chaoying, vBonus);
       }
-      
+
+      /* 双倍丰饶只在活动期间：开关开且填了双倍天数才算，
+         双倍是在原本基础上乘二：双倍天数内每天额外加一整份
+         丰饶基础数（表里那一份 k[0]×一次精英经验含 V10 的 +20%，
+         基础数就是它除回 1.2）。V特权和超影百分比仍按基础数算，
+         不跟着双倍一起乘，所以额外这一份就是基础数本身，
+         不随所选 V 档和超影变；超过双倍天数后按正常每日经验算，
+         天数分段计算。开关关掉或天数为空/0 不算双倍。 */
+      function doubleFengraoDays() {
+        if (!levelCalc.doubleFengrao) return 0;
+        var v = Number(el("doubleFengraoDays").value);
+        return isFinite(v) && v > 0 ? Math.min(Math.floor(v), 1000000000) : 0;
+      }
+      function doubleFengraoExtraPerDay() {
+        if (!levelCalc.doubleFengrao || levelCalc.cur === null) return 0;
+        var per = SWEEP_EXP[levelCalc.cur - 1][1];
+        var k = levelCalc.cur < 110 ? HIDDEN_EXP_COEF.pre110 : HIDDEN_EXP_COEF.from110;
+        return k[0] / 1.2 * per;
+      }
+
       function daysNeededFor(need, chaoying) {
         if (need <= 0) return 0;
         var daily = dailyExpFor(chaoying);
-        return daily > 0 ? Math.ceil(need / daily) : Infinity;
+        /* 天数内部保留小数计算，显示也保留小数（两位），不取整；
+           其他数据仍由 fmtUp 向上取整显示。
+           双倍段先算：双倍天数内按正常每日+双倍额外算，
+           还没升满的部分超过双倍天数后按正常每日接着算。 */
+        var doubleDays = doubleFengraoDays();
+        var extra = doubleDays > 0 ? doubleFengraoExtraPerDay() : 0;
+        if (extra > 0) {
+          var doubleDaily = daily + extra;
+          if (need <= doubleDays * doubleDaily) return need / doubleDaily;
+          if (daily <= 0) return Infinity;
+          return doubleDays + (need - doubleDays * doubleDaily) / daily;
+        }
+        return daily > 0 ? need / daily : Infinity;
+      }
+      var DAYS_FMT = new Intl.NumberFormat("zh-CN",
+        { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      function fmtDays(days) {
+        return DAYS_FMT.format(days);
       }
       function daysText(days) {
         if (!isFinite(days)) return "—";
-        var t = "约 " + fmt(days) + " 天";
+        var t = "约 " + fmtDays(days) + " 天";
         if (days >= 365) t += "，约 " + (days / 365).toFixed(1) + " 年";
         else if (days >= 60) t += "，约 " + (days / 30).toFixed(1) + " 个月";
         return t;
@@ -8119,7 +8322,6 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
       var SWEEP_COSTS = [5, 10, 20];
       var sweepType = 0;
 
-      var SWEEP_NAMES = ["普通", "精英", "修罗", "精英+普通", "精英+修罗"];
 
       
 
@@ -8130,96 +8332,44 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
       function cardSweepCalc() {
         var lv = levelCalc.cur;
         var row = lv === null ? null : SWEEP_EXP[lv - 1];
-        var isCombo = sweepType === 3 || sweepType === 4;
-        var restType = sweepType === 4 ? 2 : 0;
-        var chapters = eliteChaptersInput();
-        var needChapters = isCombo && (chapters === null || chapters === 0);
-        var per = row === null || isCombo ? null : row[sweepType];
-        var cost = isCombo ? null : SWEEP_COSTS[sweepType];
+        var type = sweepType === 2 ? 2 : 0;
+        var per = row === null ? null : row[type];
+        var cost = SWEEP_COSTS[type];
         var smallDays = cardDays("smallCardDays"), bigDays = cardDays("bigCardDays");
         var hasCard = smallDays > 0 || bigDays > 0;
-        
-        function staminaBreakdown(stamina) {
-          if (!isCombo) {
-            var runs = Math.floor(stamina / cost);
-            return { runs: runs, eliteRuns: 0, restRuns: runs, exp: per === null ? null : runs * per, leftover: stamina - runs * cost };
-          }
-          if (needChapters) return null;
-          var eliteRuns = Math.min(chapters * 3, Math.floor(stamina / 10));
-          var restStamina = stamina - eliteRuns * 10;
-          var restRuns = Math.floor(restStamina / SWEEP_COSTS[restType]);
-          return {
-            runs: eliteRuns + restRuns,
-            eliteRuns: eliteRuns,
-            restRuns: restRuns,
-            restStamina: restStamina,
-            exp: row === null ? null : eliteRuns * row[1] + restRuns * row[restType],
-            leftover: restStamina - restRuns * SWEEP_COSTS[restType]
-          };
-        }
-        
         var totalCardStamina = smallDays * 50 + bigDays * 100;
-        var totalBd = hasCard && !needChapters ? staminaBreakdown(totalCardStamina) : null;
+        var totalRuns = hasCard ? Math.floor(totalCardStamina / cost) : 0;
         return {
-          lv: lv, row: row, isCombo: isCombo, restType: restType,
-          restName: SWEEP_NAMES[restType], chapters: chapters,
-          needChapters: needChapters, per: per, cost: cost,
+          lv: lv, row: row, type: type, per: per, cost: cost,
           smallDays: smallDays, bigDays: bigDays, hasCard: hasCard,
-          totalCardStamina: totalCardStamina, totalBd: totalBd,
-          totalRuns: totalBd ? totalBd.runs : 0,
-          totalExp: totalBd && totalBd.exp !== null ? totalBd.exp : 0,
-          totalEliteRuns: totalBd ? totalBd.eliteRuns : 0,
-          totalRestRuns: totalBd ? totalBd.restRuns : 0
+          totalCardStamina: totalCardStamina,
+          totalRuns: totalRuns,
+          totalExp: hasCard && per !== null ? totalRuns * per : 0
         };
       }
       function renderSweep() {
         var c = cardSweepCalc();
-        var lv = c.lv, row = c.row, isCombo = c.isCombo, restType = c.restType;
-        var restName = c.restName, chapters = c.chapters, needChapters = c.needChapters;
-        var per = c.per, cost = c.cost;
-        var smallDays = c.smallDays, bigDays = c.bigDays, hasCard = c.hasCard;
-        var totalCardStamina = c.totalCardStamina, totalBd = c.totalBd;
-        var totalRuns = c.totalRuns, totalExp = c.totalExp;
-        var totalEliteRuns = c.totalEliteRuns, totalRestRuns = c.totalRestRuns;
-        el("sweepCost").textContent = isCombo
-          ? "精英 10 / " + restName + " " + fmt(SWEEP_COSTS[restType])
-          : fmt(cost);
-        
-        var needCard = cardPrompted && !hasCard;
-        el("sweepTotalStamina").textContent = hasCard ? fmt(totalCardStamina) : (needCard ? "填月卡" : "—");
-        el("sweepPer").textContent = !hasCard ? (needCard ? "填月卡" : "—")
-          : needChapters ? "填精英章节"
-          : row === null ? "填当前等级"
-          : isCombo ? "精英 " + fmt(row[1]) + " / " + restName + " " + fmt(row[restType])
-          : fmt(per);
-        el("sweepTotalRuns").textContent = !hasCard ? (needCard ? "填月卡" : "—")
-          : needChapters ? "填精英章节"
-          : isCombo ? "精英 " + fmt(totalEliteRuns) + " 次 + " + restName + " " + fmt(totalRestRuns) + " 次"
-          : fmt(totalRuns) + " 次";
-        el("sweepTotal").textContent = !hasCard ? (needCard ? "填月卡" : "—")
-          : needChapters ? "填精英章节"
-          : row === null ? "填当前等级" : fmt(totalExp);
-        var cardParts = [];
-        if (smallDays > 0) cardParts.push("小月卡 " + fmt(smallDays) + " 天");
-        if (bigDays > 0) cardParts.push("大月卡 " + fmt(bigDays) + " 天");
-        var needLevel = hasCard && lv === null && !needChapters;
-        el("sweepEliteLimitHint").classList.toggle("sweep-hint-alert", needChapters);
-        el("sweepEliteLimitHint").textContent = needChapters ? "先填上面「每日精英副本·章节」" : "";
+        el("sweepCost").textContent = fmtUp(c.cost);
+        var needCard = cardPrompted && !c.hasCard;
+        el("sweepTotalStamina").textContent = c.hasCard ? fmtUp(c.totalCardStamina) : (needCard ? "填月卡" : "—");
+        el("sweepPer").textContent = !c.hasCard ? (needCard ? "填月卡" : "—")
+          : c.row === null ? "填当前等级" : fmtUp(c.per);
+        el("sweepTotalRuns").textContent = !c.hasCard ? (needCard ? "填月卡" : "—")
+          : fmtUp(c.totalRuns) + " 次";
+        el("sweepTotal").textContent = !c.hasCard ? (needCard ? "填月卡" : "—")
+          : c.row === null ? "填当前等级" : fmtUp(c.totalExp);
+        var needLevel = c.hasCard && c.lv === null;
         el("sweepHint").classList.toggle("sweep-hint-alert", needLevel);
         el("curPlayerLv").classList.toggle("need-level", needLevel);
         el("sweepHint").textContent = needLevel ? "先填上面「当前等级」" : "";
-        
-        var cardFormula = [];
-        if (smallDays > 0) cardFormula.push("小月卡 " + fmt(smallDays) + " 天×50");
-        if (bigDays > 0) cardFormula.push("大月卡 " + fmt(bigDays) + " 天×100");
         var cardLine = "";
-        if (hasCard && !needChapters && row !== null) {
-          cardLine = "月卡总经验 <b>" + fmt(totalExp) + "</b> · 一共能扫 <b>" + fmt(totalRuns) + " 次</b>";
+        if (c.hasCard && c.row !== null) {
+          cardLine = "月卡总经验 <b>" + fmtUp(c.totalExp) + "</b> · 一共能扫 <b>" + fmtUp(c.totalRuns) + " 次</b>";
         }
         setHtml(el("sweepCardLine"), cardLine);
         el("sweepCardLine").style.display = cardLine === "" ? "none" : "";
       }
-      
+
       function promptLevelForSweep() {
         if (levelCalc.cur === null && cardStaminaPerDay() > 0) {
           showElitePrompt("先填上面「当前等级」，填了就出扫荡经验结果");
@@ -8267,33 +8417,34 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         var cardApplied = Math.min(cardExp, grossNeed);
         var need = grossNeed - cardApplied;
         var haveWithCard = haveCum + cardApplied;
-        var offDaily = dailyExpFor(false), onDaily = dailyExpFor(true);
-        var daily = levelCalc.chaoying ? onDaily : offDaily;
         var days = daysNeededFor(need, levelCalc.chaoying);
-        el("expNeed").textContent = ready ? fmt(need) : "—";
-        el("dailyLabel").textContent = levelCalc.chaoying ? "每日经验 · 开了超影" : "每日经验 · 没开超影";
-        el("dailyExp").textContent = fmt(daily);
-        el("daysNeed").textContent = !ready ? "—" : (need === 0 ? "0 天" : (isFinite(days) ? fmt(days) + " 天" : "—"));
+        el("expNeed").textContent = ready ? fmtUp(need) : "—";
+        el("daysNeed").textContent = !ready ? "—" : (need === 0 ? "0 天" : (isFinite(days) ? fmtDays(days) + " 天" : "—"));
+        var farmModeName = farmMode === "eliteXiuluo" ? "精英+修罗"
+          : farmMode === "eliteEquip" ? "精英+装备" : "装备";
+        var doubleDays = doubleFengraoDays();
+        var doubleText = !levelCalc.doubleFengrao ? ""
+          : doubleDays > 0 ? "双倍丰饶 " + doubleDays + " 天 · "
+          : "双倍丰饶已开，填双倍天数才生效 · ";
         setHtml(el("levelLine"), !ready ? "" : (tar > cur
-          ? (need === 0 ? "已经够了" : "还差 <b>" + fmt(need) + "</b> 经验 · 每天 <b>" + fmt(daily) + "</b> · " + daysText(days))
+          ? (need === 0 ? "已经够了" : farmModeName + " · " + doubleText + "还差 <b>" + fmtUp(need) + "</b> 经验 · " + daysText(days))
           : "已达到目标等级"));
         var pct = !ready ? 0 : (tar <= cur ? 100 : (tarCum > 0 ? Math.min(100, Math.max(0, haveWithCard / tarCum * 100)) : 100));
         setHtml(el("levelProgressFrom"), cur === null ? "当前等级未填" : "当前 <b>" + cur + " 级</b>");
         setHtml(el("levelProgressTo"), tar === null ? "目标等级未填" : "目标 <b>" + tar + " 级</b>");
-        el("levelProgressPct").textContent = ready ? pct.toFixed(1) + "%" : "—";
+        el("levelProgressPct").textContent = ready ? (Math.trunc(pct * 10) / 10) + "%" : "—";
         el("levelProgressFill").style.width = pct.toFixed(2) + "%";
-        el("levelProgress").setAttribute("aria-valuenow", pct.toFixed(1));
+        el("levelProgress").setAttribute("aria-valuenow", Math.trunc(pct * 10) / 10);
         setHtml(el("levelProgressText"), !ready ? "" :
-          "累计经验 <b>" + fmt(haveWithCard) + "</b> / <b>" + fmt(tarCum) + "</b>");
-        function compareBox(title, chaoying, dailyVal) {
+          "累计经验 <b>" + fmtUp(haveWithCard) + "</b> / <b>" + fmtUp(tarCum) + "</b>");
+        function compareBox(title, chaoying) {
           var d = daysNeededFor(need, chaoying);
           return '<div class="box' + (levelCalc.chaoying === chaoying ? " on" : "") + '"><h3>' + title +
             (levelCalc.chaoying === chaoying ? " · 按这个算" : "") + "</h3>" +
-            "每日经验 <b>" + fmt(dailyVal) + "</b><br>" +
             '<span class="days">' + (!ready ? "—" : (need === 0 ? "0 天" : daysText(d))) + "</span></div>";
         }
         setHtml(el("chaoyingCompare"),
-          compareBox("没开超影", false, offDaily) + compareBox("开了超影", true, onDaily));
+          compareBox("没开超影", false) + compareBox("开了超影", true));
         var rowsHtml = "", acc = 0;
         if (!ready) {
           rowsHtml = '<tr><td colspan="3">填好当前等级和目标等级后显示明细</td></tr>';
@@ -8301,7 +8452,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           for (var lv = cur + 1; lv <= tar; lv++) {
             var per = LEVEL_EXP[lv - 1] - LEVEL_EXP[lv - 2];
             acc += per;
-            rowsHtml += "<tr><td>" + lv + " 级</td><td>" + fmt(per) + "</td><td>" + fmt(Math.max(0, acc - curExp - cardApplied)) + "</td></tr>";
+            rowsHtml += "<tr><td>" + lv + " 级</td><td>" + fmtUp(per) + "</td><td>" + fmtUp(Math.max(0, acc - curExp - cardApplied)) + "</td></tr>";
           }
         } else {
           rowsHtml = '<tr><td colspan="3">已达到目标等级</td></tr>';
@@ -8369,10 +8520,10 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           renderLevel();
           return;
         }
-        levelCalc.curExp = Math.min(Math.floor(num), 1e12);
+        levelCalc.curExp = Math.min(num, 1e12);
         input.removeAttribute("aria-invalid");
         hint.textContent = LEVEL_HINT;
-        if (normalize) input.value = levelCalc.curExp;
+        if (normalize) input.value = decText(levelCalc.curExp);
         renderLevel();
       }
 
@@ -8404,7 +8555,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         for (var i = 14; i <= lv; i++) d14 += list[i - 1][0];
         var est = list[12][0] * 0.00086 + d14 * 0.00175;
         if (resolveCalc.quality === "传说" && resolveCalc.part === "耳环") est *= 1.3;
-        return { value: Math.round(est), known: false };
+        return { value: est, known: false };
       }
       function renderResolve() {
         var list = resolveCostList();
@@ -8590,27 +8741,18 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 
       document.querySelectorAll("[data-sweep-type]").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          setSweepType(Number(btn.getAttribute("data-sweep-type")));
-          
+          setSweepType(Number(btn.getAttribute("data-sweep-type")) === 2 ? 2 : 0);
           if (promptCardForSweep()) { renderLevel(); return; }
           renderLevel();
-          if (sweepType === 3 || sweepType === 4) {
-            
-            showEliteFillPrompt("先填上面「每日精英副本·章节（填章次）」，填了才能算「" + SWEEP_NAMES[sweepType] + "」");
-          } else {
-            promptLevelForSweep();
-          }
+          promptLevelForSweep();
         });
       });
       el("tarPlayerLv").addEventListener("input", function (e) { handleLevelInput("tar", e.target, false); });
       el("tarPlayerLv").addEventListener("change", function (e) { handleLevelInput("tar", e.target, true); });
       el("curPlayerExp").addEventListener("input", function (e) { handleCurExpInput(e.target, false); });
       el("curPlayerExp").addEventListener("change", function (e) { handleCurExpInput(e.target, true); });
-      ["otherExp", "fengraoExp"].forEach(function (id) {
-        el(id).addEventListener("input", renderLevel);
-      });
       
-      ["dailyStamina", "buyStamina", "extraStamina"].forEach(function (id) {
+      ["dailyGrowthStamina", "dailyStamina", "buyStamina", "extraStamina", "outsideStamina", "monthActivityStamina"].forEach(function (id) {
         el(id).addEventListener("input", renderLevel);
       });
 
@@ -8638,40 +8780,14 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         });
       });
 
-      var eliteWasOver = false;
-      var ELITE_HINT_DEFAULT = "";
-      el("eliteRuns").addEventListener("input", function () {
-        var a = eliteChaptersInput();
-        var over = eliteOverLimit();
-        var hint = el("eliteRunsHint");
-        if (over) {
-          hint.textContent = "填超了：精英副本上限 45 章，全部扫完 135 次、1350 体力，已按 45 章算。";
-          hint.classList.add("sweep-hint-alert");
-          flagEliteInput();
-          if (!eliteWasOver) showElitePrompt("精英副本上限 45 章（135 次、1350 体力），填超了，已按 45 章算");
-        } else {
-          hint.textContent = ELITE_HINT_DEFAULT;
-          hint.classList.remove("sweep-hint-alert");
-          
-          if (a !== null && a > 0) { clearEliteFlag(); hideElitePrompt(); }
-        }
-        eliteWasOver = over;
-        if (a !== null && a > 0 && (farmMode === "equip" || farmMode === "xiuluo")) {
-          farmMode = farmMode === "xiuluo" ? "eliteXiuluo" : "eliteEquip";
-          document.querySelectorAll("[data-farm-mode]").forEach(function (sw) {
-            sw.checked = sw.getAttribute("data-farm-mode") === farmMode;
-          });
-        }
-        if ((a === null || a === 0) && (farmMode === "eliteEquip" || farmMode === "eliteXiuluo")) {
-          var closedName = FARM_NAMES[farmMode];
-          farmMode = null;
-          document.querySelectorAll("[data-farm-mode]").forEach(function (sw) { sw.checked = false; });
-          showElitePrompt("每日精英副本框" + (a === null ? "空了" : "填的是 0") + "，「" + closedName + "」已自动关掉，填了数才能再开");
-        }
-        renderLevel();
-      });
       el("chaoying").addEventListener("change", function (e) {
         levelCalc.chaoying = e.target.checked;
+        if (levelCalc.chaoying) {
+          ramenBeforeChaoying = el("dailyStamina").value;
+          el("dailyStamina").value = "300";
+        } else {
+          el("dailyStamina").value = ramenBeforeChaoying !== null ? ramenBeforeChaoying : "150";
+        }
         renderLevel();
       });
       document.querySelectorAll("[data-v-tier]").forEach(function (btn) {
@@ -8681,38 +8797,33 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           renderLevel();
         });
       });
+      el("doubleFengrao").addEventListener("change", function (e) {
+        levelCalc.doubleFengrao = e.target.checked;
+        renderLevel();
+      });
+      el("doubleFengraoDays").addEventListener("input", renderLevel);
 
+      function setFarmMode(mode) {
+        farmMode = mode === "equip" || mode === "eliteEquip" || mode === "eliteXiuluo" ? mode : null;
+        document.querySelectorAll("[data-farm-mode]").forEach(function (other) {
+          other.checked = other.getAttribute("data-farm-mode") === farmMode;
+        });
+        renderLevel();
+        saveExp();
+      }
       document.querySelectorAll("[data-farm-mode]").forEach(function (sw) {
+        var mode = sw.getAttribute("data-farm-mode");
         sw.addEventListener("change", function () {
-          var mode = sw.getAttribute("data-farm-mode");
-          if (sw.checked && (mode === "eliteEquip" || mode === "eliteXiuluo")) {
-            var a = eliteChaptersInput();
-            if (a === null || a === 0) {
-              sw.checked = false;
-              
-              showEliteFillPrompt(a === null
-                ? "每日精英副本框是空的，先填数才能开「" + FARM_NAMES[mode] + "」"
-                : "每日精英副本填的是 0，填 1 以上才能开「" + FARM_NAMES[mode] + "」");
-              el("eliteRuns").focus({ preventScroll: true });
-              return;
-            }
-            clearEliteFlag();
-            hideElitePrompt();
-          }
-          if (sw.checked) {
-
-            var filledChapters = eliteChaptersInput();
-            if ((mode === "equip" || mode === "xiuluo") && filledChapters !== null && filledChapters > 0) {
-              mode = mode === "xiuluo" ? "eliteXiuluo" : "eliteEquip";
-            }
-            farmMode = mode;
-            document.querySelectorAll("[data-farm-mode]").forEach(function (other) {
-              other.checked = other.getAttribute("data-farm-mode") === farmMode;
-            });
-          } else {
-            farmMode = null;
-          }
-          renderLevel();
+          setFarmMode(sw.checked ? mode : null);
+        });
+        /* 整行标签都可点：点开关本身走原生勾选+change；
+           点文字时手动切换模式并重算，不靠标签转发，避免点了没反应。
+           点开关时不能 preventDefault，否则浏览器会把勾选状态还原。 */
+        var label = sw.closest ? sw.closest(".switch-label") : sw.parentNode;
+        if (label) label.addEventListener("click", function (e) {
+          if (e.target === sw) return;
+          e.preventDefault();
+          setFarmMode(farmMode === mode ? null : mode);
         });
       });
 
@@ -8997,19 +9108,24 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 
       var EXP_SAVE_KEY = "luaug-exp-v1";
       var EXP_INPUT_IDS = ["curPlayerLv", "curPlayerExp", "tarPlayerLv",
-        "dailyStamina", "buyStamina", "extraStamina", "eliteRuns",
-        "otherExp", "fengraoExp", "smallCardDays", "bigCardDays"];
+        "dailyGrowthStamina", "dailyStamina", "buyStamina", "extraStamina",
+        "outsideStamina", "monthActivityStamina", "smallCardDays", "bigCardDays",
+        "doubleFengraoDays"];
       var EXP_DEFAULTS = { curPlayerLv: "", curPlayerExp: "", tarPlayerLv: "",
-        dailyStamina: "50", buyStamina: "", extraStamina: "", eliteRuns: "",
-        otherExp: "50000", fengraoExp: "30000", smallCardDays: "", bigCardDays: "" };
+        dailyGrowthStamina: "240", dailyStamina: "150", buyStamina: "",
+        extraStamina: "", outsideStamina: "", monthActivityStamina: "",
+        smallCardDays: "", bigCardDays: "", doubleFengraoDays: "" };
       var saveExpTimer = 0, saveExpPending = false, lastExpSaved = null;
       function doSaveExp() {
         saveExpPending = false;
         if (window.__LUAUG_AUTOSAVE_OFF__) return;
         try {
-          var data = { v: 1, inputs: {}, chaoying: levelCalc.chaoying,
-            vTier: levelCalc.vTier, farmMode: farmMode, sweepType: sweepType };
-          var pristine = !data.chaoying && !data.vTier && !farmMode && sweepType === 0;
+          var data = { v: 2, inputs: {}, chaoying: levelCalc.chaoying,
+            ramenBeforeChaoying: ramenBeforeChaoying,
+            vTier: levelCalc.vTier, farmMode: farmMode, sweepType: sweepType,
+            doubleFengrao: levelCalc.doubleFengrao };
+          var pristine = !data.chaoying && !data.vTier && !farmMode && sweepType === 0 &&
+            !data.doubleFengrao;
           EXP_INPUT_IDS.forEach(function (id) {
             data.inputs[id] = el(id).value;
             if (data.inputs[id] !== EXP_DEFAULTS[id]) pristine = false;
@@ -9064,37 +9180,67 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             levelCalc.curExp = 0;
             el("curPlayerExp").value = "";
           } else {
-            levelCalc.curExp = Math.min(Math.floor(expNum), 1e12);
-            el("curPlayerExp").value = levelCalc.curExp;
+            levelCalc.curExp = Math.min(expNum, 1e12);
+            el("curPlayerExp").value = decText(levelCalc.curExp);
           }
           levelCalc.chaoying = data.chaoying === true;
           el("chaoying").checked = levelCalc.chaoying;
+          levelCalc.doubleFengrao = data.doubleFengrao === true;
+          el("doubleFengrao").checked = levelCalc.doubleFengrao;
+          ramenBeforeChaoying = typeof data.ramenBeforeChaoying === "string"
+            ? data.ramenBeforeChaoying : null;
+          /* 一乐拉面跟超影联动：没开默认150，开自动300、关恢复打开前的值。
+             v2以前的旧存档里一乐50是旧默认值，迁到150；
+             手动改过的其他值保留。旧存档超影开着但框里还是
+             旧值时补成300，打开前的值记下。 */
+          var isOldExpSave = data.v !== 2;
+          if (isOldExpSave) {
+            if (ramenBeforeChaoying !== null && Number(ramenBeforeChaoying) === 50)
+              ramenBeforeChaoying = "150";
+            if (!levelCalc.chaoying && Number(el("dailyStamina").value.trim()) === 50)
+              el("dailyStamina").value = "150";
+          }
+          var ramenSaved = el("dailyStamina").value.trim();
+          if (isOldExpSave && levelCalc.chaoying &&
+              (ramenSaved === "" || Number(ramenSaved) === 50)) {
+            if (ramenBeforeChaoying === null)
+              ramenBeforeChaoying = ramenSaved === "" ? "" : "150";
+            el("dailyStamina").value = "300";
+          }
           setVTier(typeof data.vTier === "string" ? data.vTier : null);
 
-          var modes = ["equip", "xiuluo", "eliteEquip", "eliteXiuluo"];
-          farmMode = modes.indexOf(data.farmMode) >= 0 ? data.farmMode : null;
-          var chapters = eliteChaptersInput();
-          if ((farmMode === "eliteEquip" || farmMode === "eliteXiuluo") &&
-              !(chapters !== null && chapters > 0)) farmMode = null;
-          if ((farmMode === "equip" || farmMode === "xiuluo") &&
-              chapters !== null && chapters > 0) {
-            farmMode = farmMode === "xiuluo" ? "eliteXiuluo" : "eliteEquip";
-          }
+          farmMode = data.farmMode === "xiuluo" || data.farmMode === "eliteXiuluo" ? "eliteXiuluo"
+            : data.farmMode === "eliteEquip" ? "eliteEquip"
+            : data.farmMode === "equip" ? "equip" : null;
           document.querySelectorAll("[data-farm-mode]").forEach(function (sw) {
             sw.checked = sw.getAttribute("data-farm-mode") === farmMode;
           });
-          if ([0, 2, 3, 4].indexOf(data.sweepType) >= 0) setSweepType(data.sweepType);
-           
-          if (eliteOverLimit()) {
-            var hint = el("eliteRunsHint");
-            hint.textContent = "填超了：精英副本上限 45 章，全部扫完 135 次、1350 体力，已按 45 章算。";
-            hint.classList.add("sweep-hint-alert");
-            el("eliteRuns").setAttribute("aria-invalid", "true");
-            eliteWasOver = true;
-          }
+          setSweepType(data.sweepType === 2 || data.sweepType === 4 ? 2 : 0);
         } catch (e) {   }
       }
 
+      /* 计数框（购买次数/月卡天数）整数；
+         体力/经验框可填小数，确认时只压负数、不取整。 */
+      ["buyStamina", "smallCardDays", "bigCardDays", "doubleFengraoDays"]
+        .forEach(function (id) {
+          ["input", "change"].forEach(function (ev) {
+            el(id).addEventListener(ev, function (e) {
+              if (ev === "input" &&
+                  String(e.target.value).indexOf(".") === -1) return;
+              var v = Number(e.target.value);
+              if (e.target.value !== "" && isFinite(v))
+                e.target.value = String(Math.max(0, Math.floor(v)));
+            });
+          });
+        });
+      ["dailyGrowthStamina", "dailyStamina", "extraStamina", "outsideStamina", "monthActivityStamina"]
+        .forEach(function (id) {
+          el(id).addEventListener("change", function (e) {
+            var v = Number(e.target.value);
+            if (e.target.value !== "" && isFinite(v))
+              e.target.value = decText(Math.max(0, v));
+          });
+        });
       var levelSection = el("level");
       levelSection.addEventListener("input", saveExp);
       levelSection.addEventListener("change", saveExp);
@@ -9116,8 +9262,9 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
          取 DATA 原表上下限（抗魔六部位同区间，耳环无攻击）；
          填的数值锁进区间：超上限立刻锁上限，低于下限/空确认锁下限，
          阶/品质/部位/属性变时已填值重新锁进新区间，不弹黄框。
-         抗魔强化每级 +5%、属性每级 +10%，精炼每小阶 +2%，
-         强化与精炼分开算、各自截尾再相加。精炼 10 阶起传说、
+         抗魔强化每级 +5%、属性每级 +10%，精炼每小阶 +2%；
+         基础抗魔和三行属性都保留小数原始值，显示才截尾。
+         精炼 10 阶起传说、
          强化 +35 开启，新饰品带精炼时至少拉到 +35。 */
       var KMC_SAVE_KEY = "luaug-kangmo-convert-v1";
       var KMC_ATTRS = [
@@ -9163,11 +9310,12 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         return refineTierQualityOk({ tier: tier, quality: quality })
           ? refineCapSteps(tier) : 0;
       }
-      function kmcClampValue(v, rg) {
+      function kmcClampValue(v, rg, allowDecimal) {
         if (v === "" || v == null || !rg) return null;
         var n = Number(v);
         if (!isFinite(n)) return null;
-        return Math.min(rg[1], Math.max(rg[0], Math.round(n)));
+        return allowDecimal ? clampTailBase(n, rg[0], rg[1])
+          : Math.min(rg[1], Math.max(rg[0], truncVal(n)));
       }
       function kmcNormalize() {
         ["old", "new"].forEach(function (side) {
@@ -9178,8 +9326,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             ? Math.max(0, Math.min(SERIES.length - 1, tier)) : 0;
           if (QUALITIES.indexOf(kmc[c.quality]) === -1) kmc[c.quality] = "传说";
           var rg = kmcRangeFor(kmc[c.part], kmc[c.tier], kmc[c.quality], "kangmo");
-          var kv = kmcClampValue(kmc[c.kangmo], rg);
-          kmc[c.kangmo] = kv == null ? "" : String(kv);
+          var kv = kmcClampValue(kmc[c.kangmo], rg, true);
+          kmc[c.kangmo] = kv == null ? "" : decText(kv);
           var cap = kmcRefineCapSteps(kmc[c.tier], kmc[c.quality]);
           var steps = Math.round(Number(kmc[c.refine]) || 0);
           kmc[c.refine] = Math.max(0, Math.min(cap, steps));
@@ -9190,8 +9338,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             var k = allowed.indexOf(row.k) >= 0 ? row.k
               : (PART_PICK_DEFAULT[kmc[c.part]] || ["atk"])[0];
             var arg = kmcRangeFor(kmc[c.part], kmc[c.tier], kmc[c.quality], k);
-            var v = kmcClampValue(row.v, arg);
-            return { k: k, v: v == null ? "" : String(v) };
+            var v = kmcClampValue(row.v, arg, true);
+            return { k: k, v: v == null ? "" : decText(v) };
           });
         });
         var lv = Math.round(Number(kmc.oldLevel) || 0);
@@ -9238,13 +9386,13 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         catch (e) {}
       }
       function kmcKangmoTotal(base, level, steps) {
-        /* 与饰品页同一口径：抗魔每级加 floor(基础×5%)，再乘级数。 */
-        return base + level * Math.floor(base * 5 / 100) +
-          Math.floor(base * steps * REFINE.perStepPct / 100 + 1e-9);
+        /* 与饰品页同一口径：原始值保留小数，显示才截尾。 */
+        return kangmoRaw(base, level, steps);
       }
       function kmcAttrTotal(base, level, steps) {
-        return base + Math.floor(base * level * 10 / 100 + 1e-9) +
-          Math.floor(base * steps * REFINE.perStepPct / 100 + 1e-9);
+        /* 原始值保留小数，差值/战力用原始值算，显示才截尾。 */
+        return base * (1 + level * 10 / 100 +
+          steps * REFINE.perStepPct / 100);
       }
       function kmcRefineText(steps) {
         var lv = Math.floor(steps / REFINE.stepsPerLevel);
@@ -9404,12 +9552,12 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             SERIES[kmc[c.tier]] + kmc[c.part];
           var rg = kmcRangeFor(kmc[c.part], kmc[c.tier], kmc[c.quality], "kangmo");
           var input = el(c.idKangmo);
-          if (rg) { input.min = rg[0]; input.max = rg[1]; }
+          if (rg) { input.min = rg[0]; input.max = rg[1] + 0.999999; }
           [0, 1, 2].forEach(function (i) {
             var row = kmc[c.rows][i];
             var arg = kmcRangeFor(kmc[c.part], kmc[c.tier], kmc[c.quality], row.k);
             var vInput = el(c.attrPrefix + "Val" + i);
-            if (arg) { vInput.min = arg[0]; vInput.max = arg[1]; }
+            if (arg) { vInput.min = arg[0]; vInput.max = arg[1] + 0.999999; }
           });
           var capSteps = kmcRefineCapSteps(kmc[c.tier], kmc[c.quality]);
           var steps = Math.max(0, Math.min(capSteps,
@@ -9423,7 +9571,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                   (side === "new" ? "，需先拉到+" + REFINE.minEnhance : "")
                 : "精炼可填，每小阶+2%" +
                   (side === "new" ? "，需先拉到+" + REFINE.minEnhance : "");
-          eff[side] = { base: kmcClampValue(kmc[c.kangmo], rg),
+          eff[side] = { base: kmcClampValue(kmc[c.kangmo], rg, true),
             steps: kmcEffectiveSteps(side) };
         });
         var newCap = maxEnhanceLv(kmc.newTier);
@@ -9456,7 +9604,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           var c = kmcSideCfg(cfg[0]);
           kmc[c.rows].forEach(function (row) {
             var arg = kmcRangeFor(kmc[c.part], kmc[c.tier], kmc[c.quality], row.k);
-            var v = kmcClampValue(row.v, arg);
+            var v = kmcClampValue(row.v, arg, true);
             if (v == null) return;
             if (cfg[0] === "new") newFilled.push({ k: row.k, v: v });
             var attrTotal = kmcAttrTotal(v, cfg[1], cfg[2]);
@@ -9477,14 +9625,14 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         var powerDone = !!(power.oldN && power.newN);
         var pNeedLv = -1, pCapDrop = null;
         if (powerDone) {
-          var pOld = Math.round(power.old);
+          var pOld = power.old;
           for (var plv = startLv; plv <= newCap; plv++) {
-            if (Math.round(kmcNewPowerAt(plv)) >= pOld) {
+            if (kmcNewPowerAt(plv) >= pOld) {
               pNeedLv = plv; break;
             }
           }
           if (pNeedLv === -1)
-            pCapDrop = pOld - Math.round(kmcNewPowerAt(newCap));
+            pCapDrop = pOld - kmcNewPowerAt(newCap);
         }
         /* 分批展示，不写成一整句：第一段强化到抗魔抵消那一级
            一块（如 12+），第二段强化到不掉战力那一级一块
@@ -9506,7 +9654,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               "少", "一样");
           if (powerDone)
             rows += kmcDiffRow("战力",
-              Math.round(kmcNewPowerAt(lv)) - Math.round(power.old),
+              kmcNewPowerAt(lv) - power.old,
               "跌", "不变");
           return '<div class="kmc-seg"><div class="kmc-seg-head">' +
             '<span class="kmc-seg-lv">' + lv + '+</span>' +
@@ -9564,13 +9712,19 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
       function kmcSelectorChanged() {
         kmcNormalize(); fillKmcSelectors(); kmcChanged();
       }
-      function kmcBindLockedInput(input, getRange, setValue) {
+      function kmcBindLockedInput(input, getRange, setValue, allowDecimal) {
         input.addEventListener("input", function () {
           var rg = getRange();
           var raw = input.value;
+          if (!allowDecimal && raw !== "" && isFinite(Number(raw)) &&
+              raw.indexOf(".") >= 0) {
+            raw = String(truncVal(Number(raw)));
+            input.value = raw;
+          }
+          var hi = rg ? rg[1] + (allowDecimal ? 0.999999 : 0) : null;
           if (rg && raw !== "" && isFinite(Number(raw)) &&
-              Math.round(Number(raw)) > rg[1]) {
-            raw = String(rg[1]);
+              Number(raw) > hi) {
+            raw = allowDecimal ? decText(hi) : String(hi);
             input.value = raw;
           }
           setValue(raw);
@@ -9578,11 +9732,12 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         });
         input.addEventListener("change", function () {
           var rg = getRange();
-          var v = kmcClampValue(input.value, rg);
+          var v = kmcClampValue(input.value, rg, allowDecimal);
           if (v == null && rg) v = rg[0];
           if (v != null) {
-            input.value = String(v);
-            setValue(String(v));
+            var text = allowDecimal ? decText(v) : String(v);
+            input.value = text;
+            setValue(text);
           }
           kmcChanged();
         });
@@ -9610,7 +9765,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         });
         kmcBindLockedInput(el(c.idKangmo), function () {
           return kmcRangeFor(kmc[c.part], kmc[c.tier], kmc[c.quality], "kangmo");
-        }, function (v) { kmc[c.kangmo] = v; });
+        }, function (v) { kmc[c.kangmo] = v; }, true);
         [0, 1, 2].forEach(function (i) {
           el(c.attrPrefix + i).addEventListener("change", function (e) {
             kmc[c.rows][i].k = e.target.value; kmcSelectorChanged();
@@ -9618,7 +9773,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           kmcBindLockedInput(el(c.attrPrefix + "Val" + i), function () {
             return kmcRangeFor(kmc[c.part], kmc[c.tier], kmc[c.quality],
               kmc[c.rows][i].k);
-          }, function (v) { kmc[c.rows][i].v = v; });
+          }, function (v) { kmc[c.rows][i].v = v; }, true);
         });
       });
       el("kmcOldLevel").addEventListener("change", function (e) {
@@ -11237,7 +11392,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             activeUploader = window.LuaugUploadStop.createUploader();
             activeUploader.enqueue({
               url: "https://pojia-agent-api.onrender.com/v1/luaug/feedback",
-              body: { text: value, version: "2.2.11" }
+              body: { text: value, version: "2.2.12" }
             }).then(function (r) {
               if (r && r.discarded) {
                 hint.textContent = "已停止发送，这次内容没有发出去。写好的字还留着。";
@@ -11262,7 +11417,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             fetch("https://pojia-agent-api.onrender.com/v1/luaug/feedback", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ text: value, version: "2.2.11", complete: true })
+              body: JSON.stringify({ text: value, version: "2.2.12", complete: true })
             }).then(function (r) {
               if (!r.ok) throw new Error(String(r.status));
               done.classList.add("show");
@@ -11346,13 +11501,19 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
         function pwEl(id) {
           return pwElCache[id] || (pwElCache[id] = document.getElementById(id));
         }
-        var fmtNum = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
-        function fmt(n) { return fmtNum.format(Math.round(n * 10) / 10); }
+        var fmtNum = new Intl.NumberFormat("zh-CN",
+          { maximumFractionDigits: 0 });
+        function fmt(n) {
+          var v = Number(n) || 0;
+          return fmtNum.format(Math.trunc(v + (v >= 0 ? 1e-9 : -1e-9)));
+        }
         function num(input) {
           if (!input) return 0;
           var v = parseFloat(input.value);
-           
-          return isFinite(v) && v > 0 ? Math.min(v, 1e12) : 0;
+          if (!isFinite(v) || v <= 0) return 0;
+          /* 所有数值框保留小数参与系数/收集/百分比计算，
+             模块与总战力显示 fmt 截尾；角色等级单独整数。 */
+          return Math.min(v, 1e12);
         }
         /* 等级表已知点: [等级, 生命, 攻击, 防御, 暴击, 抗暴];
            未知等级在相邻已知点间对五项表值线性插值。 */
@@ -11594,10 +11755,11 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             var valText = fmt(val);
             row.querySelector(".pw-row-val b").textContent = valText;
             row.querySelector(".pw-row-val small").textContent =
-              "占 " + share.toFixed(1) + "% · 估算";
+              "占 " + (Math.trunc(share * 10) / 10) + "% · 估算";
             row.classList.toggle("is-zero", !(val > 0));
             row.setAttribute("aria-label", row.getAttribute("data-pw-name") +
-              (val > 0 ? "估算加了 " + valText + " 战力，占合计 " + share.toFixed(1) +
+              (val > 0 ? "估算加了 " + valText + " 战力，占合计 " +
+                (Math.trunc(share * 10) / 10) +
                 "%，点这里去改" : "还没填，点这里去填"));
           });
 
@@ -11742,7 +11904,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             estimated_power: calRound(calEstimated),
             five_star_s: !!(fiveStarCalEl && fiveStarCalEl.checked),
             inputs: inputs,
-            version: "2.2.11",
+            version: "2.2.12",
             source: "power-sync"
           };
         }
@@ -12381,6 +12543,12 @@ function pwOcrAutoCalDecision(input) {
           pwUserEdited = true;
           clampPercentInput(e.target);
           if (e.type === "change" && t.id === "pwLevel") normalizeLevelInput();
+          /* 数值框可填小数不取整；确认时负数压回 0。 */
+          if (e.type === "change" && t.classList &&
+              t.classList.contains("pw-input") && t.id !== "pwLevel" &&
+              t.value !== "" && isFinite(parseFloat(t.value)) &&
+              parseFloat(t.value) < 0)
+            t.value = "0";
           if (e.target && PW_ELEM_IDS.indexOf(e.target.id) !== -1 &&
               e.target.value !== "") {
             legacyElemAtk = 0; legacyElemDef = 0;
@@ -12472,7 +12640,11 @@ function pwOcrAutoCalDecision(input) {
 
         var pending = null;
 
-        function fmt(n) { return n.toLocaleString("zh-CN"); }
+        function fmt(n) {
+          var v = Number(n) || 0;
+          return Math.trunc(v + (v >= 0 ? 1e-9 : -1e-9))
+            .toLocaleString("zh-CN");
+        }
         function attrValue(slot) { return ATTRS[slot.attrIdx].per[state.seg] * slot.lv; }
 
         var SKILL_CELLS_PER_LV = 10;
@@ -14566,8 +14738,8 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
           progressBar.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + "%";
         }
         function fmtVal(v, attr) {
-          if (/%$/.test(attr)) return String(Math.round(v * 10) / 10);
-          return String(Math.round(v));
+          if (/%$/.test(attr)) return String(Math.trunc(v * 10) / 10);
+          return String(Math.trunc(v));
         }
 
         function loadScript(url) {
@@ -15482,7 +15654,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
         var mid = (lo + hi) / 2;
         if (avgRate(team, mid) >= target) lo = mid; else hi = mid;
       }
-      return Math.round((myPower + lo) / 10) * 10;
+      return Math.trunc((myPower + lo) / 10) * 10;
     }
     function pack(team) {
       if (!team) return null;
@@ -15531,7 +15703,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
   }
   function render(){
     var h='<div class="pts-card"><h3>我方阵容</h3>'+teamHtml('my',state.my)+
-      '<div class="pts-grid"><label>我方总战力（万）<input type="number" inputmode="decimal" data-f="myPower" value="'+esc(state.myPower)+'"></label>'+
+      '<div class="pts-grid"><label>我方总战力（万）<input type="number" step="any" inputmode="decimal" data-f="myPower" value="'+esc(state.myPower)+'"></label>'+
       '<label>我方排名<input type="number" inputmode="numeric" data-f="myRank" value="'+esc(state.myRank)+'"></label></div>'+
       '<label style="display:block;margin-top:10px;font-size:13px;color:var(--muted,#888)">忍者池（默认全忍者，没有的删掉，推荐阵容只从这里选）'+
       '<textarea class="pts-owned" data-f="owned" rows="3" placeholder="如：神秘面具男、夕日红、百战大蛇丸">'+esc(state.owned)+'</textarea></label>'+
@@ -15540,7 +15712,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
       '<input type="checkbox" data-f="manual" '+(state.manual?'checked':'')+' style="width:22px;height:22px">手动大招（不勾=全自动）</label></div>';
     state.opps.forEach(function(o,i){
       h+='<div class="pts-card"><h3>对手 '+(i+1)+'</h3>'+teamHtml('opp'+i,o.team)+
-        '<div class="pts-grid"><label>对手战力（万）<input type="number" inputmode="decimal" data-f="opp'+i+'-power" value="'+esc(o.power)+'"></label>'+
+        '<div class="pts-grid"><label>对手战力（万）<input type="number" step="any" inputmode="decimal" data-f="opp'+i+'-power" value="'+esc(o.power)+'"></label>'+
         '<label>对手排名<input type="number" inputmode="numeric" data-f="opp'+i+'-rank" value="'+esc(o.rank)+'"></label></div></div>';
     });
     form.innerHTML=h;
@@ -15557,6 +15729,11 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
   form.addEventListener('input',function(e){
     var f=e.target.getAttribute('data-f'); if(!f)return;
     e.target.classList.remove('pts-uncertain');
+    /* 战力框可填小数；星级/排名计数整数才截尾。 */
+    if(e.target.type==='number'&&f!=='myPower'&&!/-power$/.test(f)&&
+       e.target.value!==''&&isFinite(Number(e.target.value))&&
+       e.target.value.indexOf('.')>=0)
+      e.target.value=String(Math.trunc(Number(e.target.value)));
     setField(f,e.target.type==='checkbox'?e.target.checked:e.target.value);
      
     if(/-name$/.test(f)&&pendingFp[f]&&e.target.value.trim()){
@@ -15580,7 +15757,9 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
   function ownedList(){
     return String(state.owned||'').split(/[、,，\s]+/).map(function(s){return s.trim();}).filter(Boolean);
   }
-  function pct(x){return Math.round(x*100)+'%';}
+  function pct(x){return (Math.trunc(x*1000)/10)+'%';}
+  function intNum(x){var v=Number(x);return isFinite(v)?Math.trunc(v):0;}
+  function decNum(x){var v=Number(x);return isFinite(v)?v:0;}
   function starText(name){
     var hit=state.my.filter(function(s){return s.name.trim()===name;})[0];
     return hit&&hit.stars?hit.stars+'星':'5星假设';
@@ -15613,15 +15792,15 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
   function calc(){
     var my=state.my.map(function(s){return s.name.trim();});
     var box=document.getElementById('ptsResults');
-    if(my.some(function(n){return !n;})||!Number(state.myPower)){
+    if(my.some(function(n){return !n;})||!decNum(state.myPower)){
       box.innerHTML='<div class="pts-result">先把我方三忍者和总战力填好（截图识别或手动填都可以），再算。</div>';return;
     }
     var owned=ownedList();
     var rows=state.opps.map(function(o,i){
       var enemy=o.team.map(function(s){return s.name.trim();});
-      if(enemy.some(function(n){return !n;})||!Number(o.power))return null;
-      var input={myTeam:my,enemyTeam:enemy,myPower:Number(state.myPower),
-        enemyPower:Number(o.power),manual:state.manual};
+      if(enemy.some(function(n){return !n;})||!decNum(o.power))return null;
+      var input={myTeam:my,enemyTeam:enemy,myPower:decNum(state.myPower),
+        enemyPower:decNum(o.power),manual:state.manual};
       var e=window.LuaugPoints.estimate(DATA,input);
       var eAuto=window.LuaugPoints.estimate(DATA,Object.assign({},input,{manual:false}));
       var eMan=window.LuaugPoints.estimate(DATA,Object.assign({},input,{manual:true}));
@@ -15643,7 +15822,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
         return used.indexOf(r)<0&&r.hotRate<belowRate;
       }).sort(function(a,b){
         return Math.abs(a.hotRate-target)-Math.abs(b.hotRate-target)||
-          Number(b.o.power)-Number(a.o.power)||b.hotRate-a.hotRate;
+          decNum(b.o.power)-decNum(a.o.power)||b.hotRate-a.hotRate;
       })[0]||null;
     }
     var five=pickNear(((window.LUAUG_POINTS_PARAMS&&window.LUAUG_POINTS_PARAMS.tiers&&window.LUAUG_POINTS_PARAMS.tiers[0])||0.50),[steady],steady.hotRate);
@@ -15651,10 +15830,11 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
     var three=four?pickNear(((window.LUAUG_POINTS_PARAMS&&window.LUAUG_POINTS_PARAMS.tiers&&window.LUAUG_POINTS_PARAMS.tiers[2])||0.30),[steady,five,four],four.hotRate):null;
      
     var ceilings=window.LuaugPoints.ceilings(DATA,
-      {owned:owned,myPower:Number(state.myPower),manual:state.manual});
+      {owned:owned,myPower:decNum(state.myPower),manual:state.manual});
     function crossText(ceiling){
-      var cross=ceiling-Number(state.myPower);
-      return cross>0?'跨约 '+cross+'万':cross<0?'比我方低约 '+(-cross)+'万':'与我方同战力';
+      var cross=decNum(ceiling)-decNum(state.myPower);
+      return cross>0?'跨约 '+Math.trunc(cross)+'万'
+        :cross<0?'比我方低约 '+Math.trunc(-cross)+'万':'与我方同战力';
     }
     function ceilingHtml(kind){
       if(!ceilings||!ceilings.hot)
@@ -15673,14 +15853,15 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
         (r.e.rate>=0.62?'可全自动':'手动大招也难救');
     }
     function diffTextOf(r){
-      var diff=Number(state.myPower)-Number(r.o.power);
-      return diff>0?'战力比我方低 '+diff+'万':diff<0?'战力比我方高 '+(-diff)+'万':'战力与我方相同';
+      var diff=decNum(state.myPower)-decNum(r.o.power);
+      return diff>0?'战力比我方低 '+Math.trunc(diff)+'万'
+        :diff<0?'战力比我方高 '+Math.trunc(-diff)+'万':'战力与我方相同';
     }
     function rankTextOf(r){
-      if(!Number(r.o.rank))return '';
-      var t='第'+esc(r.o.rank)+'名';
-      if(Number(state.myRank)){
-        var gap=Number(state.myRank)-Number(r.o.rank);
+      if(!intNum(r.o.rank))return '';
+      var t='第'+intNum(r.o.rank)+'名';
+      if(intNum(state.myRank)){
+        var gap=intNum(state.myRank)-intNum(r.o.rank);
         t+=gap>0?'（比我方高 '+gap+' 名）':gap<0?'（比我方低 '+(-gap)+' 名）':'（与我方同名次）';
       }
       return t;
@@ -15697,7 +15878,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
         '<div class="pts-option-head"><img class="pts-rec-trophy" src="' + window.__A["assets/points-trophy-red-bow.webp"] + '" alt="" width="457" height="520" loading="lazy" decoding="async" />'+
         '<div class="pts-pick">'+title+'：对手 '+(r.i+1)+'</div></div>'+
         '<div class="pts-pick-reason">'+(rankTextOf(r)?rankTextOf(r)+'，':'')+
-        '战力 '+esc(r.o.power)+'万（'+diffTextOf(r)+'，'+crossText(Number(r.o.power))+'）</div>'+
+        '战力 '+esc(r.o.power)+'万（'+diffTextOf(r)+'，'+crossText(decNum(r.o.power))+'）</div>'+
         ceilingHtml(kind)+reasonHtml+
         '<div style="margin-top:6px">'+esc(enemyTextOf(r))+'</div>'+
         '<div class="pts-big">当前阵容：'+esc(r.e.label)+' 胜率区间 '+
@@ -15939,8 +16120,8 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
 
       (function () {
         var SET_KEY = "luaug-my-settings-v1";
-        var CURRENT_VERSION = "2.2.11";
-        var CURRENT_VERSION_CODE = 34;
+        var CURRENT_VERSION = "2.2.12";
+        var CURRENT_VERSION_CODE = 35;
         window.__LUAUG_CURRENT_VERSION_CODE__ = CURRENT_VERSION_CODE;
 
         var TABS = [
@@ -19549,7 +19730,11 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
         document.addEventListener("keydown", function (e) {
           if (e.key === "Escape") closePicks();
         });
-        function fmt(n) { return Math.round(n).toLocaleString("zh-CN"); }
+        function fmt(n) {
+          var v = Number(n) || 0;
+          return Math.trunc(v + (v >= 0 ? 1e-9 : -1e-9))
+            .toLocaleString("zh-CN");
+        }
 
         function shardTiers(shop) {
           return passCfg.shopPrices[shop].map(function (t) {
@@ -19643,7 +19828,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
           if (sig === lastRenderSig) return;
           lastRenderSig = sig;
           var warnings = [];
-          function readField(id, label, dflt, lo, hi, warnEmpty) {
+          function readField(id, label, dflt, lo, hi, warnEmpty, decimal) {
             var raw = els[id].value;
             if (raw === "" || raw === null || raw === undefined) {
               if (warnEmpty) warnings.push(label + "没填，先按 " + fmt(dflt) + " 算");
@@ -19654,13 +19839,14 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
               warnings.push(label + "填的不是数字，先按 " + fmt(dflt) + " 算");
               return dflt;
             }
-            v = Math.floor(v);
+            /* 经验框保留小数；等级/币/碎片/次数计数整数。 */
+            if (!decimal) v = Math.floor(v);
             if (v < lo) {
-              warnings.push(label + "填了 " + v + "，低于下限，先按 " + lo + " 算");
+              warnings.push(label + "填了 " + v + "，低于下限，先按 " + fmt(lo) + " 算");
               return lo;
             }
             if (v > hi) {
-              warnings.push(label + "填了 " + v + "，超过上限，先按 " + hi + " 算");
+              warnings.push(label + "填了 " + v + "，超过上限，先按 " + fmt(hi) + " 算");
               return hi;
             }
             return v;
@@ -19703,16 +19889,17 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
             return;
           }
           var level = readField("passLevel", "当前等级", 0, 0, pc.coinCapLevel, true);
-          var exp = readField("passExp", "当前经验", 0, 0, pc.expPerLevel - 1, false);
+          var exp = readField("passExp", "当前经验", 0, 0,
+            pc.expPerLevel - 1 + 0.999999, false, true);
           var thisWeek = readField("passThisWeek", "本周还能拿的经验",
-            pc.weeklyExp, 0, Math.max(20000, pc.weeklyExp), true);
+            pc.weeklyExp, 0, Math.max(20000, pc.weeklyExp), true, true);
           var dateInfo = weeksBetween(els.passStartDate.value, els.passEndDate.value);
           var weeks = dateInfo ? dateInfo.weeks : 0;
           if (weeksOutEl) weeksOutEl.textContent = !dateInfo ? "先填日期"
             : dateInfo.days < 0 ? "结束比开始早"
             : weeks + " 个完整周 · 相差 " + dateInfo.days + " 天";
           var weekly = readField("passWeekly", "每周经验",
-            pc.weeklyExp, 0, Math.max(20000, pc.weeklyExp), true);
+            pc.weeklyExp, 0, Math.max(20000, pc.weeklyExp), true, true);
           var coinsNow = readField("passCoins", "当前传说币", 0, 0, 99999, false);
           var packs = readField("passPacks",
             buy.packLevels + "级折扣包剩余次数",
@@ -20118,6 +20305,17 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
             }
           } catch (e) {}
         }
+        /* 经验框（passExp/passThisWeek/passWeekly）可填小数不截；
+           等级/币/次数/碎片计数整数。 */
+        ["passLevel", "passCoins", "passPacks", "passOwned", "passTarget"]
+          .forEach(function (id) {
+            els[id].addEventListener("input", function (e) {
+              var v = Number(e.target.value);
+              if (e.target.value !== "" && isFinite(v) &&
+                  String(e.target.value).indexOf(".") >= 0)
+                e.target.value = String(Math.floor(v));
+            });
+          });
         ids.forEach(function (id) {
           els[id].addEventListener("input", render);
           els[id].addEventListener("change", render);
