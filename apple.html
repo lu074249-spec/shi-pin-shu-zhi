@@ -5056,6 +5056,201 @@ body .picker-panel-small { max-width: min(260px, calc(100vw - 24px)); }
 }
 .double-days-field input[type="number"]:focus { outline: 3px solid rgba(255, 143, 171, 0.45); border-color: #ff8fab; }
 .double-fengrao-note { font-size: 12px; color: var(--muted); }
+/* 景深壁纸：整层平移（WebGL 画布），整张图只有一份，
+   整个画面一起晃（四边也跟着动，不钉边、不局部变形），
+   带一点轻微倾斜缩放。头发/脸的墨线只会整体移动，
+   不会像旧双层叠图那样在遮罩过渡带撕裂、到处双份黑线重影
+   （旧重影透过水印花纹看就像黑线单独压在水印上）。
+   水印在画布之上（z-index 1）且不跟随移动、不缩放，静止才稳定。 */
+.custom-bg-depth-canvas {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none;
+  width: 100%; height: 100%;
+}
+html[data-custom-bg-img="on"][data-depth="on"][data-depth-gl="on"] .custom-bg-depth-canvas { display: block; }
+/* 画布接管时藏掉两层旧图，避免任何一份副本留在下面透出重影 */
+html[data-depth-gl="on"] .custom-bg-layer,
+html[data-depth-gl="on"] .custom-bg-depth-front { visibility: hidden; }
+/* 兜底（WebGL 不可用/纹理未就绪）：仍用双层，但遮罩过渡带推到
+   屏幕四角以外，不再切过头发和脸；前景不透明，后层加大模糊
+   把墨线溶掉，四角也透不出单独的黑线。 */
+.custom-bg-depth-front {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none;
+  background-position: center; background-size: cover; background-repeat: no-repeat;
+  transform: translate3d(0, 0, 0) scale(1.18);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  filter: blur(calc(var(--custom-bg-blur, 8px) * 0.3)) saturate(1.03) brightness(1.05);
+  /* 过渡带整体推到屏幕外（只剩四角极小范围），头发/脸所在区域
+     前景全不透明，后层再怎么错位也透不出第二份黑线 */
+  -webkit-mask-image: radial-gradient(ellipse 170% 150% at 50% 50%, #000 78%, transparent 100%);
+  mask-image: radial-gradient(ellipse 170% 150% at 50% 50%, #000 78%, transparent 100%);
+  opacity: 1;
+}
+html[data-custom-bg-img="on"][data-depth="on"]:not([data-depth-gl="on"]) .custom-bg-depth-front { display: block; will-change: transform; }
+html[data-custom-bg-img="on"][data-depth="on"]:not([data-depth-gl="on"]) .custom-bg-layer {
+  will-change: transform;
+  filter: blur(calc(var(--custom-bg-blur, 8px) * 1.8 + 8px)) saturate(0.92) brightness(1.1);
+}
+/* 安卓/弱机：前景层去掉全屏滤镜，每帧少一次整屏重绘，景深靠错位+遮罩照样成立 */
+html[data-perf="lite"] .custom-bg-depth-front { filter: none; }
+body::before, .watermark-layer {
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+/* 滑动切页期间: 背景漂浮暂停, 轨道层单独合成, 不和切页动画抢帧 */
+html[data-swiping="on"] .wrap::before { animation-play-state: paused; }
+html[data-swiping="on"] #swipeTrack { will-change: transform; }
+/* 整页跟手分页: 轨道做定位基准, 相邻页露头层绝对定位在侧边;
+   滑动期间锁横向溢出, 不出横向滚动条, 选框单独合成跟手 */
+#swipeTrack { position: relative; }
+#swipePeek { position: absolute; pointer-events: none; }
+html[data-swiping="on"], html[data-swiping="on"] body { overflow-x: hidden; overflow-x: clip; }
+html[data-swiping="on"] { overscroll-behavior-x: none; }
+html[data-swiping="on"] .bottom-nav .bn-pill { will-change: transform; }
+.my-bg-slider-row[hidden] { display: none; }
+/* 自定义背景上文字不缺失:设置行文字加柔光晕,底栏给实底,
+   不再让背景墨线/水印穿过文字、底栏图标压住说明 */
+html[data-custom-bg-img="on"] .my-title,
+html[data-custom-bg-img="on"] .my-sub,
+html[data-custom-bg-img="on"] .my-group-title,
+html[data-custom-bg-img="on"] .my-bg-slider-row label,
+html[data-custom-bg-img="on"] .my-bg-slider-val {
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.92),
+    0 0 7px rgba(255, 255, 255, 0.85), 0 0 14px rgba(255, 255, 255, 0.6);
+}
+html[data-custom-bg-img="on"][data-custom-bg-tone="dark"] .my-title,
+html[data-custom-bg-img="on"][data-custom-bg-tone="dark"] .my-sub,
+html[data-custom-bg-img="on"][data-custom-bg-tone="dark"] .my-group-title,
+html[data-custom-bg-img="on"][data-custom-bg-tone="dark"] .my-bg-slider-row label,
+html[data-custom-bg-img="on"][data-custom-bg-tone="dark"] .my-bg-slider-val {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85),
+    0 0 7px rgba(0, 0, 0, 0.7), 0 0 14px rgba(0, 0, 0, 0.5);
+}
+html[data-custom-bg="on"] body .bottom-nav,
+html[data-perf="lite"][data-custom-bg="on"] body .bottom-nav {
+  background-color: rgba(255, 250, 253, 0.94);
+  background-image: none;
+}
+html[data-custom-bg="on"][data-custom-bg-tone="dark"] body .bottom-nav,
+html[data-perf="lite"][data-custom-bg="on"][data-custom-bg-tone="dark"] body .bottom-nav {
+  background-color: rgba(38, 38, 38, 0.94);
+  background-image: none;
+}
+.my-bg-warn:not([hidden]), .my-bg-status:not(:empty) {
+  padding: 8px 10px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.8);
+}
+html[data-custom-bg-tone="dark"] .my-bg-warn:not([hidden]),
+html[data-custom-bg-tone="dark"] .my-bg-status:not(:empty) {
+  background: rgba(38, 38, 38, 0.6);
+}
+@media print { .custom-bg-depth-front, .custom-bg-depth-canvas { display: none !important; } }
+/* 减少动态时不自动演示/漂移(JS 控制),但用户自己滑动/倾斜
+   驱动的景深照常显示,不整块藏掉 */
+/* 水印完全静止不闪 + 背景深度看得见(2026-12-31):
+   1) 水印双层钉死大视口(100lvh),浏览器底栏伸缩不改它的
+      尺寸、不触发重绘;去掉 translateZ/contain:paint 的
+      瓦片重绘,无动画无过渡无位移,位置和透明度恒定。
+   2) 背景画布/图层/遮罩同样钉大视口,底边不随底栏伸缩
+      跳动清屏(旧版 inset:0 跟着小视口变,最底下一条
+      反复重画,透过水印看就是水印在闪)。
+   3) 底栏改实底,移动的背景和水印不再透过底栏闪。
+   4) 景深开时遮罩减半:旧版至少 36%~46% 白罩盖在背景
+      上,主体背景错开也被洗没了,看着背景没变化。 */
+body::before, .watermark-layer,
+.custom-bg-layer, .custom-bg-depth-front,
+.custom-bg-depth-canvas, .custom-bg-veil {
+  top: 0; left: 0; right: auto; bottom: auto;
+  width: 100vw; height: 100vh; height: 100lvh;
+}
+body::before, .watermark-layer {
+  position: fixed;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+  will-change: auto;
+  contain: none;
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+}
+html[data-custom-bg="on"] body .bottom-nav,
+html[data-perf="lite"][data-custom-bg="on"] body .bottom-nav {
+  background-color: rgb(255, 250, 253);
+}
+html[data-custom-bg="on"][data-custom-bg-tone="dark"] body .bottom-nav,
+html[data-perf="lite"][data-custom-bg="on"][data-custom-bg-tone="dark"] body .bottom-nav {
+  background-color: rgb(38, 38, 38);
+}
+html[data-custom-bg-img="on"][data-depth="on"] .custom-bg-veil {
+  background: rgba(255, 255, 255, calc(var(--custom-bg-veil, 0.6) * 0.5));
+}
+html[data-custom-bg-img="on"][data-depth="on"][data-custom-bg-tone="dark"] .custom-bg-veil {
+  background: rgba(38, 38, 38, calc(var(--custom-bg-veil, 0.6) * 0.5));
+}
+@media (max-width: 720px) {
+  body { padding-bottom: calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  .page-foot-note { margin-bottom: 24px; }
+}
+
+/* 底部七栏滑块(与工作画布演示同步):选框是液态的一整块,切页时
+   朝目标栏拉长、中间轻轻收腰但始终连着不断开,后端追上来收回
+   原长,落栏压扁回弹。形状由 JS 写 SVG 路径(.bn-slider-svg),原来
+   按钮里的 .bn-pill 只留图标,选中底色改由液态选框画,颜色跟旧
+   选框同一套规则:默认粉、主题色、自定义背景、手动按钮色,
+   优先级不变。 */
+.bottom-nav {
+  --bn-slider-fill: var(--accent-soft);
+  --bn-slider-stroke: #ffafcc;
+}
+html[data-custom-bg="on"] .bottom-nav {
+  --bn-slider-fill: rgba(255, 143, 171, calc(0.1 + var(--frame-alpha, 0.15) * 0.45));
+  --bn-slider-stroke: var(--glass-border);
+}
+html[data-my-theme] .bottom-nav {
+  --bn-slider-fill: var(--chrome-soft);
+  --bn-slider-stroke: var(--chrome);
+}
+html[data-custom-bg="on"][data-my-theme] .bottom-nav {
+  --bn-slider-fill: color-mix(in srgb, var(--chrome) 26%, transparent);
+  --bn-slider-stroke: var(--chrome);
+}
+html[data-my-button-color] .bottom-nav {
+  --bn-slider-fill: color-mix(in srgb, var(--my-button-color) 22%, #ffffff);
+  --bn-slider-stroke: var(--my-button-color);
+}
+html[data-custom-bg="on"][data-my-button-color] .bottom-nav {
+  --bn-slider-fill: color-mix(in srgb, var(--my-button-color) 26%, transparent);
+  --bn-slider-stroke: var(--my-button-color);
+}
+.bottom-nav .bn-slider-svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; overflow: visible;
+  filter: drop-shadow(0 3px 7px color-mix(in srgb, var(--bn-slider-stroke) 40%, transparent));
+}
+html[data-perf="lite"] .bottom-nav .bn-slider-svg { filter: none; }
+.bottom-nav .bn-slider-main {
+  fill: var(--bn-slider-fill);
+  stroke: var(--bn-slider-stroke);
+  stroke-width: 2; stroke-linejoin: round;
+}
+.bottom-nav.bn-slider-on button { position: relative; z-index: 1; }
+.bottom-nav.bn-slider-on button[aria-selected="true"] .bn-pill {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+/* 旧选框选中时 pill+图标一起上移,现在 pill 不移,图标多移 2px 补齐,
+   图标在液态选框里的相对位置和以前一模一样 */
+.bottom-nav.bn-slider-on button[aria-selected="true"] img {
+  transform: scale(1.12) translateY(-4px) !important;
+}
+.bottom-nav.bn-slider-on button[aria-selected="true"] img.bn-power-gold {
+  transform: scale(1.1) translateY(-4px) !important;
+}
+.bottom-nav.bn-slider-on button[aria-selected="true"] .bn-my {
+  transform: scale(1.12) translateY(-4px) !important;
+}
+@media print { .bottom-nav .bn-slider-svg { display: none; } }
+
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
       input, textarea, select, [contenteditable="true"] {
         -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
@@ -5183,6 +5378,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
   </head>
   <body data-active-tab="exp">
     <div class="custom-bg-layer" id="customBgLayer" aria-hidden="true"></div>
+    <div class="custom-bg-depth-front" id="customBgDepthFront" aria-hidden="true"></div>
+    <canvas class="custom-bg-depth-canvas" id="customBgDepthCanvas" aria-hidden="true"></canvas>
     <div class="custom-bg-veil" aria-hidden="true"></div>
     <main class="wrap">
 
@@ -6578,7 +6775,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
               </button>
               <button type="button" class="my-row" data-my-action="update" id="myUpdateRow">
                 <span class="my-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.7 6.3A8 8 0 1 0 20 13h-2.2a5.8 5.8 0 1 1-1.7-4.6L13.6 11H20V4.6z"/></svg></span>
-                <span class="my-main"><span class="my-title">检查更新</span><span class="my-sub" id="myUpdateSub">看看有没有新版本 · 当前 v2.2.12</span></span>
+                <span class="my-main"><span class="my-title">检查更新</span><span class="my-sub" id="myUpdateSub">看看有没有新版本 · 当前 v2.2.13</span></span>
                 <span class="my-chev" aria-hidden="true">›</span>
               </button>
               <button type="button" class="my-row" data-my-action="clear-cache" id="myClearCacheRow">
@@ -6713,6 +6910,15 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
                   <label class="my-main" for="myBgAutoColor"><span class="my-title">背景自动配色</span><span class="my-sub">按背景自动配色</span></label>
                   <input type="checkbox" class="switch" id="myBgAutoColor" aria-label="背景自动配色开关" checked />
                 </div>
+                <div class="my-bg-auto-row">
+                  <label class="my-main" for="myBgDepth"><span class="my-title">景深</span><span class="my-sub">选图后自动演示，滑动或倾斜看整张图晃</span></label>
+                  <input type="checkbox" class="switch" id="myBgDepth" aria-label="景深开关" checked />
+                </div>
+                <div class="my-bg-slider-row" id="myBgDepthAmtRow">
+                  <label for="myBgDepthAmt">景深强度</label>
+                  <input id="myBgDepthAmt" type="range" min="0" max="100" step="5" value="60" aria-label="景深强度" />
+                  <span class="my-bg-slider-val" id="myBgDepthAmtVal">60%</span>
+                </div>
                 <div class="my-bg-slider-row">
                   <label for="myBgFrame">框透明度</label>
                   <input id="myBgFrame" type="range" min="0" max="100" step="5" value="15" aria-label="框透明度，0完整透明，15苹果玻璃，100实底，每5一档" />
@@ -6779,7 +6985,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           <div class="download-text">
             <h2>安卓软件下载</h2>
           </div>
-          <a class="download-btn" href="https://github.com/lu074249-spec/LUAUG-releases/releases/download/v2.2.12/LUAUG.apk">下载安卓版 ↓</a>
+          <a class="download-btn" href="https://github.com/lu074249-spec/LUAUG-releases/releases/download/v2.2.13/LUAUG.apk">下载安卓版 ↓</a>
         </div>
       </section>
       <section aria-label="苹果手机添加到主屏幕" id="iosCard">
@@ -11392,7 +11598,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             activeUploader = window.LuaugUploadStop.createUploader();
             activeUploader.enqueue({
               url: "https://pojia-agent-api.onrender.com/v1/luaug/feedback",
-              body: { text: value, version: "2.2.12" }
+              body: { text: value, version: "2.2.13" }
             }).then(function (r) {
               if (r && r.discarded) {
                 hint.textContent = "已停止发送，这次内容没有发出去。写好的字还留着。";
@@ -11417,7 +11623,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             fetch("https://pojia-agent-api.onrender.com/v1/luaug/feedback", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ text: value, version: "2.2.12", complete: true })
+              body: JSON.stringify({ text: value, version: "2.2.13", complete: true })
             }).then(function (r) {
               if (!r.ok) throw new Error(String(r.status));
               done.classList.add("show");
@@ -11452,6 +11658,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           btns.forEach(function (b) {
             b.setAttribute("aria-selected", b.getAttribute("data-tab") === tab ? "true" : "false");
           });
+          /* 点栏切页:底部液态选框一整块拉长滑过去(滑动提交时已到位,不重播) */
+          if (window.__bnSlider) window.__bnSlider.goTo(tab);
           if (scroll) {
             var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
             window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
@@ -11466,6 +11674,857 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
           var go = e.target.closest("[data-tab-target]");
           if (go) showTab(go.getAttribute("data-tab-target"), true);
         });
+      })();
+    </script>
+    <script>
+      /* 底部七栏滑块(与工作画布的演示同步,同一套形状算法):
+         选框是液态的一整块,全程不断开。切页时前端先朝目标栏
+         探出去、后端被拖住,整块拉长、中间轻轻收腰(腰最细也留
+         大半高,一眼看得出连着),后端再追上来收回原长,落栏
+         压扁回弹吸附。点底部栏(可跨多栏)、左右滑跟手、松手
+         吸附都走这里画;形状直接写 SVG 路径,不重排页面内容。
+         横排底栏沿横轴拉,宽屏竖排导航沿竖轴拉,算法同一套。 */
+      (function () {
+        var nav = document.querySelector(".bottom-nav");
+        if (!nav || !document.createElementNS) return;
+        var NS = "http://www.w3.org/2000/svg";
+        function mk(tag, cls) {
+          var el = document.createElementNS(NS, tag);
+          el.setAttribute("class", cls);
+          return el;
+        }
+        var svg = mk("svg", "bn-slider-svg");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("data-slider-pill", "connected");
+        var mainEl = mk("path", "bn-slider-main");
+        svg.appendChild(mainEl);
+        nav.insertBefore(svg, nav.firstChild);
+
+        function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+        function sstep(a, b, x) {
+          var t = clamp((x - a) / (b - a), 0, 1);
+          return t * t * (3 - 2 * t);
+        }
+
+        var geo = null;       /* 缓存的栏位几何,尺寸/顺序变了才重测 */
+        var mode = "rest";    /* rest / follow / anim */
+        var prog = 0;         /* 已画到的连续栏位(整数=停稳那栏) */
+        var progVel = 0;      /* 栏/秒,弹簧衔接用 */
+        var lastPaint = null; /* {from,to,rawS,vel} 几何刷新后重画 */
+        var rafId = 0;
+        var animTarget = null;
+        var reduceMotion =
+          window.matchMedia("(prefers-reduced-motion: reduce)");
+
+        function visibleBtns() {
+          return Array.prototype.slice.call(
+            nav.querySelectorAll("button[data-tab]:not([hidden])"));
+        }
+        function measure() {
+          var btns = visibleBtns();
+          if (!btns.length) return null;
+          var nr = nav.getBoundingClientRect();
+          if (nr.width < 10 || nr.height < 10) return null;
+          var centers = [], tabs = [], pillW = 44, pillH = 28;
+          for (var i = 0; i < btns.length; i++) {
+            var pill = btns[i].querySelector(".bn-pill");
+            if (!pill) return null;
+            var r = pill.getBoundingClientRect();
+            if (r.width < 4 || r.height < 4) return null;
+            pillW = r.width; pillH = r.height;
+            /* 旧选框选中时上移 2px,液态选框落点跟旧位置对齐 */
+            centers.push({
+              x: r.left - nr.left - nav.clientLeft + r.width / 2,
+              y: r.top - nr.top - nav.clientTop + r.height / 2 - 2
+            });
+            tabs.push(btns[i].getAttribute("data-tab"));
+          }
+          var vertical = centers.length > 1 &&
+            Math.abs(centers[1].y - centers[0].y) >
+            Math.abs(centers[1].x - centers[0].x);
+          var spacing = centers.length > 1
+            ? Math.abs(vertical ? centers[1].y - centers[0].y
+                                : centers[1].x - centers[0].x)
+            : (vertical ? pillH : pillW);
+          return { tabs: tabs, centers: centers, pillW: pillW, pillH: pillH,
+                   vertical: vertical, spacing: Math.max(8, spacing),
+                   W: nav.clientWidth, H: nav.clientHeight };
+        }
+        function centerAt(u) {
+          var c = geo.centers, n = c.length;
+          if (n === 1) return c[0];
+          if (u <= 0) {
+            return { x: c[0].x + (c[1].x - c[0].x) * u,
+                     y: c[0].y + (c[1].y - c[0].y) * u };
+          }
+          if (u >= n - 1) {
+            var k = u - (n - 1);
+            return { x: c[n - 1].x + (c[n - 1].x - c[n - 2].x) * k,
+                     y: c[n - 1].y + (c[n - 1].y - c[n - 2].y) * k };
+          }
+          var i = Math.floor(u), f = u - i;
+          return { x: c[i].x + (c[i + 1].x - c[i].x) * f,
+                   y: c[i].y + (c[i + 1].y - c[i].y) * f };
+        }
+        /* 局部坐标:a 沿栏位方向,b 横向;竖排导航时交换成 x/y */
+        function pt(a, b) {
+          return geo.vertical ? (b + " " + a) : (a + " " + b);
+        }
+        /* 停稳时的一整块圆角选框 */
+        function blobPath(lobe, crossC) {
+          var a0 = lobe.ca - lobe.la / 2, a1 = lobe.ca + lobe.la / 2;
+          var b0 = crossC - lobe.lb / 2, b1 = crossC + lobe.lb / 2;
+          var r = Math.min(16, lobe.la / 2, lobe.lb / 2);
+          return ["M " + pt(a0 + r, b0),
+            "L " + pt(a1 - r, b0),
+            "Q " + pt(a1, b0) + " " + pt(a1, b0 + r),
+            "L " + pt(a1, b1 - r),
+            "Q " + pt(a1, b1) + " " + pt(a1 - r, b1),
+            "L " + pt(a0 + r, b1),
+            "Q " + pt(a0, b1) + " " + pt(a0, b1 - r),
+            "L " + pt(a0, b0 + r),
+            "Q " + pt(a0, b0) + " " + pt(a0 + r, b0), "Z"].join(" ");
+        }
+        /* 拉长中的一整块:两端圆头,上下边朝中间轻轻收腰。
+           waistHalf 是腰部半高,调用方保证它留大半高,形状始终
+           是一条闭合路径,不会细成丝、更不会分成两块。 */
+        function stretchedPath(a0, a1, crossC, halfH, waistHalf) {
+          var b0 = crossC - halfH, b1 = crossC + halfH;
+          var mid = (a0 + a1) / 2;
+          var r = Math.min(16, halfH, (a1 - a0) / 2);
+          var straight = Math.max(0, (a1 - a0) / 2 - r);
+          var topWaist = crossC - waistHalf, botWaist = crossC + waistHalf;
+          return ["M " + pt(a0 + r, b0),
+            "C " + pt(a0 + r + straight * 0.55, b0) + " " +
+              pt(mid - straight * 0.35, topWaist) + " " + pt(mid, topWaist),
+            "C " + pt(mid + straight * 0.35, topWaist) + " " +
+              pt(a1 - r - straight * 0.55, b0) + " " + pt(a1 - r, b0),
+            "Q " + pt(a1, b0) + " " + pt(a1, b0 + r),
+            "L " + pt(a1, b1 - r),
+            "Q " + pt(a1, b1) + " " + pt(a1 - r, b1),
+            "C " + pt(a1 - r - straight * 0.55, b1) + " " +
+              pt(mid + straight * 0.35, botWaist) + " " + pt(mid, botWaist),
+            "C " + pt(mid - straight * 0.35, botWaist) + " " +
+              pt(a0 + r + straight * 0.55, b1) + " " + pt(a0 + r, b1),
+            "Q " + pt(a0, b1) + " " + pt(a0, b1 - r),
+            "L " + pt(a0, b0 + r),
+            "Q " + pt(a0, b0) + " " + pt(a0 + r, b0), "Z"].join(" ");
+        }
+
+        /* s 是这段路走完的比例:全程一整块,永不断开。前端先探
+           出去、后端被拖住,整块拉长收腰,后端再追上来收回原长。
+           rawS 超出 0~1 是弹簧过冲/橡皮筋回拉,整块探出去压扁。 */
+        function paint(from, to, rawS, vel) {
+          if (!geo) geo = measure();
+          if (!geo) return false;
+          svg.setAttribute("viewBox", "0 0 " + geo.W + " " + geo.H);
+          vel = vel || 0;
+          lastPaint = { from: from, to: to, rawS: rawS, vel: vel };
+          var span = to - from;
+          var dir = span >= 0 ? 1 : -1;
+          var s = clamp(rawS, 0, 1);
+          var over = rawS - s;
+          prog = from + span * rawS;
+          progVel = vel;
+          var pillLen = geo.vertical ? geo.pillH : geo.pillW;
+          var pillCross = geo.vertical ? geo.pillW : geo.pillH;
+          function alongOf(u) {
+            var c = centerAt(u);
+            return geo.vertical ? c.y : c.x;
+          }
+          function crossOf(u) {
+            var c = centerAt(u);
+            return geo.vertical ? c.x : c.y;
+          }
+          var crossC = crossOf(clamp(from + span * s, 0, geo.centers.length - 1));
+          if (s >= 1 || rawS <= 0 || Math.abs(span) < 0.001) {
+            /* 停稳/过冲/回拉:一整块选框,带压扁回弹 */
+            var at = rawS <= 0 && Math.abs(span) >= 0.001 ? from : to;
+            var squash = clamp(Math.abs(over) * 0.55 +
+              Math.abs(vel) * 0.012, 0, 0.16);
+            mainEl.setAttribute("d", blobPath({
+              ca: alongOf(at) + dir * geo.spacing * over * 0.55,
+              la: pillLen * (1 + squash * 0.7),
+              lb: pillCross * (1 - squash)
+            }, crossC));
+            mainEl.setAttribute("opacity", "1");
+            return true;
+          }
+          /* 前端快、后端慢:中间这段就是整块被拉长的部分 */
+          var headEase = 1 - Math.pow(1 - s, 1.6);
+          var tailEase = Math.pow(s, 1.8);
+          var lean = clamp(vel, -6, 6) * 1.1;
+          var headC = alongOf(from + span * headEase) + lean;
+          var tailC = alongOf(from + span * tailEase) + lean * 0.35;
+          /* 拉长有上限:跳多栏时后端被拖着走,不拉成横跨整排的长条 */
+          var extra = Math.abs(headC - tailC);
+          var maxExtra = geo.spacing * 0.95;
+          if (extra > maxExtra) {
+            tailC = headC - dir * maxExtra;
+            extra = maxExtra;
+          }
+          /* 收腰跟着拉长程度走,腰最细也留大半高,始终连着 */
+          var stretch = clamp(extra / (geo.spacing * 0.45), 0, 1);
+          var pinch = stretch * Math.sin(Math.PI * s);
+          var halfH = (pillCross / 2) * (1 - 0.13 * pinch) *
+            (1 - Math.min(0.08, Math.abs(vel) * 0.012));
+          var waistHalf = halfH * (1 - 0.34 * pinch);
+          var a0 = Math.min(headC, tailC) - pillLen / 2;
+          var a1 = Math.max(headC, tailC) + pillLen / 2;
+          mainEl.setAttribute("d",
+            stretchedPath(a0, a1, crossC, halfH, waistHalf));
+          mainEl.setAttribute("opacity", "1");
+          return true;
+        }
+
+        function cancelAnim() {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        function activeIdx() {
+          if (!geo) geo = measure();
+          if (!geo) return -1;
+          var tab = document.body.getAttribute("data-active-tab");
+          var idx = geo.tabs.indexOf(tab);
+          if (idx >= 0) return idx;
+          var btns = visibleBtns();
+          for (var i = 0; i < btns.length; i++) {
+            if (btns[i].getAttribute("aria-selected") === "true") return i;
+          }
+          return btns.length ? 0 : -1;
+        }
+        function rest() {
+          cancelAnim();
+          mode = "rest";
+          animTarget = null;
+          geo = measure() || geo;
+          var idx = activeIdx();
+          if (idx < 0) idx = 0;
+          paint(idx, idx, 1, 0);
+        }
+        function refresh() {
+          geo = null;
+          if (mode === "rest" || !lastPaint) { rest(); return; }
+          geo = measure();
+          if (geo) paint(lastPaint.from, lastPaint.to,
+                         lastPaint.rawS, lastPaint.vel);
+        }
+        /* 点栏切页:弹簧物理,带入当前速度,轻微过冲再吸附;
+           一次跳多栏也是一整块拉长滑过去,不断开 */
+        function goTo(tab) {
+          geo = measure() || geo;
+          if (!geo) return;
+          var idx = geo.tabs.indexOf(tab);
+          if (idx < 0) { rest(); return; }
+          if (mode === "anim" && animTarget === idx) return;
+          if (reduceMotion.matches ||
+              (mode !== "anim" && Math.abs(prog - idx) < 0.001)) {
+            cancelAnim();
+            mode = "rest";
+            animTarget = null;
+            paint(idx, idx, 1, 0);
+            return;
+          }
+          cancelAnim();
+          mode = "anim";
+          animTarget = idx;
+          var from = prog, to = idx;
+          var p = prog, vel = clamp(progVel, -7, 7);
+          var last = performance.now();
+          var step = function (now) {
+            var dt = Math.min(0.032, Math.max(0.001, (now - last) / 1000));
+            last = now;
+            var accel = 190 * (to - p) - 24 * vel;
+            vel += accel * dt;
+            p += vel * dt;
+            if (Math.abs(to - p) < 0.0006 && Math.abs(vel) < 0.01) {
+              rafId = 0;
+              mode = "rest";
+              animTarget = null;
+              paint(to, to, 1, 0);
+              return;
+            }
+            paint(from, to, (p - from) / (to - from), vel);
+            rafId = requestAnimationFrame(step);
+          };
+          rafId = requestAnimationFrame(step);
+        }
+        /* 左右滑跟手:拉长进度跟着手指走,慢慢拖能看清整块被拉长收腰 */
+        function follow(from, to, s, vel) {
+          cancelAnim();
+          mode = "follow";
+          animTarget = null;
+          if (!geo) geo = measure();
+          paint(from, to, s, vel || 0);
+        }
+        function bezierFn(easing) {
+          var m = /cubic-bezier\(([^)]+)\)/.exec(easing || "");
+          if (!m) return function (t) { return t; };
+          var v = m[1].split(",").map(function (x) { return parseFloat(x); });
+          if (v.length !== 4 || v.some(function (x) { return !isFinite(x); })) {
+            return function (t) { return t; };
+          }
+          var x1 = v[0], y1 = v[1], x2 = v[2], y2 = v[3];
+          function bx(t) {
+            var u = 1 - t;
+            return 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t;
+          }
+          function by(t) {
+            var u = 1 - t;
+            return 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t;
+          }
+          return function (x) {
+            if (x <= 0) return 0;
+            if (x >= 1) return 1;
+            var lo = 0, hi = 1, t = x;
+            for (var i = 0; i < 24; i++) {
+              var cx = bx(t);
+              if (Math.abs(cx - x) < 0.0001) break;
+              if (cx < x) lo = t; else hi = t;
+              t = (lo + hi) / 2;
+            }
+            return by(t);
+          };
+        }
+        /* 松手吸附/弹回:和整页滑动同一个时长和缓动,拉长接着走完;
+           弹回时整块缩回出发栏,全程不断开 */
+        function settle(from, to, sFrom, sTo, duration, easing) {
+          cancelAnim();
+          mode = "anim";
+          animTarget = sTo >= 1 ? to : from;
+          if (!geo) geo = measure();
+          var ease = bezierFn(easing);
+          var start = performance.now();
+          var prevS = sFrom, prevT = start;
+          var frame = function (now) {
+            var t = clamp((now - start) / Math.max(1, duration), 0, 1);
+            var s = sFrom + (sTo - sFrom) * ease(t);
+            var vel = now > prevT
+              ? ((s - prevS) / ((now - prevT) / 1000)) * (to - from) : 0;
+            prevS = s; prevT = now;
+            if (t >= 1) {
+              rafId = 0;
+              mode = "rest";
+              animTarget = null;
+              var at = sTo >= 1 ? to : from;
+              paint(at, at, 1, 0);
+              return;
+            }
+            paint(from, to, s, vel);
+            rafId = requestAnimationFrame(frame);
+          };
+          rafId = requestAnimationFrame(frame);
+        }
+
+        /* 先挂上液态层再量位置:旧选框底色让位,同一帧画好,不闪 */
+        nav.classList.add("bn-slider-on");
+        geo = measure();
+        var startIdx = activeIdx();
+        if (!geo || startIdx < 0 || !paint(startIdx, startIdx, 1, 0)) {
+          nav.classList.remove("bn-slider-on");
+          if (svg.parentNode) svg.parentNode.removeChild(svg);
+          return;
+        }
+        mode = "rest";
+
+        if (window.ResizeObserver) {
+          new ResizeObserver(function () { refresh(); }).observe(nav);
+        }
+        window.addEventListener("resize", refresh);
+        window.addEventListener("orientationchange", function () {
+          setTimeout(refresh, 60);
+        });
+        if (window.MutationObserver) {
+          /* 栏位隐藏/调序:栏位编号变了,直接停稳重画 */
+          new MutationObserver(function () {
+            geo = null;
+            rest();
+          }).observe(nav, { childList: true, attributes: true,
+                            attributeFilter: ["hidden"] });
+          /* 主题/背景/字体大小:选框尺寸可能变,停一下再重测,不抢帧 */
+          var htmlTimer = 0;
+          new MutationObserver(function () {
+            clearTimeout(htmlTimer);
+            htmlTimer = setTimeout(refresh, 120);
+          }).observe(document.documentElement, { attributes: true,
+            attributeFilter: ["style", "data-my-theme", "data-custom-bg",
+                              "data-my-button-color", "data-my-font-color"] });
+        }
+
+        window.__bnSlider = {
+          goTo: goTo, follow: follow, settle: settle,
+          rest: rest, refresh: refresh,
+          state: function () {
+            return { mode: mode, prog: prog,
+                     from: lastPaint ? lastPaint.from : null,
+                     to: lastPaint ? lastPaint.to : null,
+                     rawS: lastPaint ? lastPaint.rawS : null,
+                     vertical: geo ? geo.vertical : null,
+                     tabs: geo ? geo.tabs.slice() : [] };
+          }
+        };
+      })();
+    </script>
+    <script>
+      /* 左右滑动切页 + 手势协调(只在粉色空间预览):
+         - 方向判定统一: 先竖动=上下滚, 横移明显占优才锁定横滑;
+           填框/滑杆/裁切/弹窗/底部导航上起手不切页, 边缘留给系统返回,
+           景深只认倾斜和鼠标、不跟手指, 几个手势不抢同一根手指。
+         - 真跟手整页分页: 横滑锁定后当前页基本 1:1 跟手指走,
+           相邻栏(按底部导航当前可见顺序)临时搬到轨道侧边并排露头,
+           从它自己的顶部开始显示; 底部选中选框随进度在两个按钮间
+           连续滑动。移动中只写 transform(translate3d) 并用 rAF 合并,
+           宽度/按钮位置/缩放都在锁定那一刻缓存, 移动时不读布局。
+         - 松手按距离(约页宽 22%)和速度(快速轻扫)判定切页/弹回,
+           吸附/弹回时长随剩余距离和速度变, 动画结束正好整页再
+           无缝提交切栏状态, 不先切页再滑入。第一/最后一栏橡皮筋阻尼。
+         - 横滑锁定到动画结束, html[data-swiping=on]: 景深暂停
+           跟随、背景漂浮暂停, 几个动画不抢同一帧。
+         - 相邻栏空闲预渲染: 提前跑懒渲染、解码首屏图片,
+           切过去直接显示, 不现算。顺序跟底部导航当前顺序走。 */
+      (function () {
+        var main = document.querySelector("main.wrap");
+        if (!main || typeof window.__showTab !== "function") return;
+        var root = document.documentElement;
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+        /* 页面内容收进一个轨道层: 跟手/切页只变换这一层。
+           反馈/卸下弹窗留在轨道外, 它们的 fixed 定位不受 transform 影响。 */
+        var track = document.createElement("div");
+        track.id = "swipeTrack";
+        Array.prototype.slice.call(main.children).forEach(function (el) {
+          if (!el.classList.contains("feedback-overlay") &&
+              !el.classList.contains("clear-overlay")) track.appendChild(el);
+        });
+        main.insertBefore(track, main.firstChild);
+
+        var EDGE = 18;       /* 屏幕边缘留给系统返回手势 */
+        var LOCK_X = 26;     /* 横移超过这个数才认定是横滑 */
+        var SWITCH_RATIO = 0.22;  /* 松手横移达到页宽这个比例就切页 */
+        var FLICK_X = 28;    /* 快速轻扫的最小距离 */
+        var FLICK_V = 0.45;  /* 快速轻扫的速度门槛 px/ms */
+        var touchId = null, startX = 0, startY = 0, startT = 0, startScrollY = 0;
+        var locked = false, dead = false, suppressClickUntil = 0;
+        var swipeTabs = [], swipeIdx = -1;
+        var rafId = 0, animTimer = 0;
+        /* 锁定那一刻缓存的布局, 移动过程中不再读 */
+        var pageW = 0, trackW = 0, zoomF = 1, lockScrollY = 0;
+        var curShift = 0, curDx = 0, samples = [];
+        var settling = false, settleDone = null;
+        /* 相邻页露头: 临时搬进轨道侧边的容器, 结束原样搬回 */
+        var peekEl = null, peekTab = null, peekSide = 0, peekItems = [];
+        /* 底部选框跟手: 当前/相邻按钮的 pill 与图标 */
+        var pillCur = null, pillPrev = null, pillNext = null;
+        var swipeVel = 0; /* 跟手速度(栏/秒),液态选框收细/倾斜用 */
+
+        function visibleTabs() {
+          return Array.prototype.slice.call(
+            document.querySelectorAll(".bottom-nav button[data-tab]:not([hidden])")
+          ).map(function (b) { return b.getAttribute("data-tab"); });
+        }
+        function overlayOpen() {
+          /* 只看 class/hidden, 不读计算样式, 起手那一下不逼浏览器重排 */
+          if (document.querySelector('body > [role="dialog"][aria-modal="true"]'))
+            return true;
+          var crop = document.getElementById("myBgCropOverlay");
+          if (crop && !crop.hidden) return true;
+          return !!document.querySelector(
+            ".feedback-overlay.open, .clear-overlay.open, .my-overlay.open");
+        }
+        function targetTab(dx) {
+          var next = dx < 0 ? swipeIdx + 1 : swipeIdx - 1;
+          return (next >= 0 && next < swipeTabs.length) ? swipeTabs[next] : null;
+        }
+        function setSwiping(on) {
+          if (on) root.setAttribute("data-swiping", "on");
+          else root.removeAttribute("data-swiping");
+        }
+        function btnFor(tab) {
+          return document.querySelector(
+            '.bottom-nav button[data-tab="' + tab + '"]');
+        }
+        function pillInfo(tab, curCenter) {
+          var btn = tab ? btnFor(tab) : null;
+          var pill = btn ? btn.querySelector(".bn-pill") : null;
+          if (!pill) return null;
+          var r = pill.getBoundingClientRect();
+          var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          return { btn: btn, pill: pill, cx: cx, cy: cy,
+            dx: curCenter ? cx - curCenter.cx : 0,
+            dy: curCenter ? cy - curCenter.cy : 0,
+            icons: Array.prototype.slice.call(
+              pill.querySelectorAll("img, .bn-my")) };
+        }
+        /* 锁定瞬间读一次布局并缓存: 页宽、缩放、选框位置 */
+        function cacheLayout() {
+          var r = track.getBoundingClientRect();
+          trackW = r.width > 50 ? r.width : window.innerWidth;
+          zoomF = (track.offsetWidth > 0 && r.width > 0)
+            ? r.width / track.offsetWidth : 1;
+          if (!(zoomF > 0.2 && zoomF < 5)) zoomF = 1;
+          var gap = Math.min(32, Math.max(16, window.innerWidth - trackW));
+          pageW = trackW + gap;
+          lockScrollY = window.scrollY || 0;
+          pillCur = pillInfo(swipeTabs[swipeIdx], null);
+          pillPrev = pillCur ? pillInfo(swipeTabs[swipeIdx - 1], pillCur) : null;
+          pillNext = pillCur ? pillInfo(swipeTabs[swipeIdx + 1], pillCur) : null;
+        }
+        function targetPill(dx) { return dx < 0 ? pillNext : pillPrev; }
+
+        /* ---- 相邻页露头 ---- */
+        function clearPeek() {
+          peekItems.forEach(function (it) {
+            it.el.style.display = "";
+            if (it.ph.parentNode) {
+              it.ph.parentNode.insertBefore(it.el, it.ph);
+              it.ph.parentNode.removeChild(it.ph);
+            }
+          });
+          peekItems = [];
+          if (peekEl && peekEl.parentNode)
+            peekEl.parentNode.removeChild(peekEl);
+          peekEl = null; peekTab = null; peekSide = 0;
+        }
+        function ensurePeek(tab, side) {
+          if (!tab) { if (peekEl) clearPeek(); return; }
+          if (peekTab === tab && peekSide === side) return;
+          clearPeek();
+          warmTab(tab);
+          peekEl = document.createElement("div");
+          peekEl.id = "swipePeek";
+          peekEl.setAttribute("aria-hidden", "true");
+          /* 顶部对齐: 当前页滚了多少, 相邻页就从它自己的顶部
+             出现在屏幕顶部, 不错位不留空白; 吸附完成滚回顶部后
+             位置正好与提交后的整页重合, 不跳。 */
+          peekEl.style.top = (lockScrollY / zoomF) + "px";
+          peekEl.style.left = (side * pageW / zoomF) + "px";
+          peekEl.style.width = (trackW / zoomF) + "px";
+          var secs = Array.prototype.slice.call(track.children).filter(
+            function (el) { return el.getAttribute("data-group") === tab; });
+          secs.forEach(function (el) {
+            var ph = document.createComment("swipe-peek");
+            track.insertBefore(ph, el);
+            el.style.setProperty("display", "block", "important");
+            peekEl.appendChild(el);
+            peekItems.push({ el: el, ph: ph });
+          });
+          track.appendChild(peekEl);
+          peekTab = tab; peekSide = side;
+        }
+
+        /* ---- 跟手写入: 一帧只写一次 transform ---- */
+        function pillShiftFor(shift) {
+          var info = targetPill(shift);
+          if (!info || !pageW) return { x: 0, y: -2, p: 0, info: null };
+          var p = Math.min(1, Math.abs(shift) / pageW);
+          return { x: info.dx * p, y: info.dy * p - 2, p: p, info: info };
+        }
+        function applyShift() {
+          rafId = 0;
+          track.style.transform = curShift
+            ? "translate3d(" + (curShift / zoomF) + "px,0,0)" : "";
+          if (!pillCur) return;
+          var ps = pillShiftFor(curShift);
+          /* 底部选框不再整块平移:液态拉长、收细、到一半断开,跟手走;
+             到头没相邻栏时 rawS 为负,整块橡皮筋压扁回拉 */
+          if (window.__bnSlider) {
+            var toIdx = swipeIdx + (curShift < 0 ? 1 : -1);
+            window.__bnSlider.follow(swipeIdx, toIdx,
+              ps.info ? ps.p
+                      : -Math.min(0.35, pageW ? Math.abs(curShift) / pageW : 0),
+              swipeVel);
+          }
+          pillCur.icons.forEach(function (ic) {
+            ic.style.opacity = String(1 - 0.45 * ps.p);
+          });
+          [pillPrev, pillNext].forEach(function (info) {
+            if (!info) return;
+            var on = info === ps.info;
+            info.icons.forEach(function (ic) {
+              ic.style.opacity = on ? String(0.55 + 0.45 * ps.p) : "";
+            });
+          });
+        }
+        function queueShift(px) {
+          curShift = px;
+          if (!rafId) rafId = requestAnimationFrame(applyShift);
+        }
+        function stopFollow() {
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        }
+        function clearPillInline() {
+          [pillCur, pillPrev, pillNext].forEach(function (info) {
+            if (!info) return;
+            info.pill.style.transform = "";
+            info.pill.style.transition = "";
+            info.icons.forEach(function (ic) { ic.style.opacity = ""; });
+          });
+        }
+        /* 手指位移 -> 页面位移: 有相邻页基本 1:1, 到头橡皮筋阻尼 */
+        function shiftFor(dx) {
+          if (targetTab(dx)) {
+            var a = Math.abs(dx);
+            var capped = a <= pageW ? a
+              : pageW + Math.min(28, (a - pageW) * 0.18);
+            return dx < 0 ? -capped : capped;
+          }
+          var limit = pageW * 0.38, d = Math.abs(dx);
+          var rubber = limit * d / (d + limit);
+          return dx < 0 ? -rubber : rubber;
+        }
+        function velocity(nowX, nowT) {
+          var pts = samples.concat([{ x: nowX, t: nowT }])
+            .filter(function (s) { return nowT - s.t <= 120; });
+          if (pts.length < 2) return 0;
+          var a = pts[0], b = pts[pts.length - 1];
+          return b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
+        }
+
+        /* ---- 松手吸附/弹回, 结束无缝提交 ---- */
+        function cleanupVisual() {
+          stopFollow();
+          clearPeek();
+          track.style.transform = "";
+          track.style.transition = "";
+          clearPillInline();
+          if (window.__bnSlider) window.__bnSlider.rest();
+          curShift = 0; curDx = 0; samples = []; swipeVel = 0;
+          setSwiping(false);
+        }
+        function commitSwitch(tab) {
+          var ae = document.activeElement;
+          if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" ||
+                     ae.tagName === "SELECT")) ae.blur();
+          /* 先提交新栏状态再搬回相邻页、清变换, 同一同步块内完成,
+             中间不绘制, 画面不跳 */
+          window.__showTab(tab, false);
+          window.scrollTo(0, 0);
+          if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+          warmed[tab] = true;
+          cleanupVisual();
+          scheduleWarm();
+        }
+        function settle(tab, vel) {
+          if (settling) return;
+          stopFollow();
+          if (reduceMotion.matches || !track.animate) {
+            if (tab) commitSwitch(tab); else cleanupVisual();
+            return;
+          }
+          settling = true;
+          var endShift = tab ? (curDx < 0 ? -pageW : pageW) : 0;
+          var remaining = Math.abs(endShift - curShift);
+          var duration = 170 + (pageW ? remaining / pageW : 0) * 250;
+          if (Math.abs(vel) > 0.5)
+            duration = Math.min(duration,
+              Math.max(150, remaining / Math.abs(vel) * 0.9));
+          duration = Math.round(Math.max(150, Math.min(420, duration)));
+          var easing = tab ? "cubic-bezier(.22,1,.36,1)"
+                           : "cubic-bezier(.3,1.25,.5,1)";
+          var fromT = "translate3d(" + (curShift / zoomF) + "px,0,0)";
+          var toT = "translate3d(" + (endShift / zoomF) + "px,0,0)";
+          track.style.transform = toT;
+          var anims = [track.animate(
+            [{ transform: fromT }, { transform: toT }],
+            { duration: duration, easing: easing })];
+          if (pillCur) {
+            var psFrom = pillShiftFor(curShift);
+            var psTo = pillShiftFor(endShift);
+            /* 液态选框和整页同一个时长/缓动:切过去断开落栏,
+               弹回来重新连上缩回 */
+            if (window.__bnSlider) {
+              var toIdx = psFrom.info
+                ? swipeIdx + (curDx < 0 ? 1 : -1) : swipeIdx;
+              window.__bnSlider.settle(swipeIdx, toIdx, psFrom.p,
+                tab ? 1 : 0, duration, easing);
+            }
+            pillCur.icons.forEach(function (ic) {
+              anims.push(ic.animate(
+                [{ opacity: String(1 - 0.45 * psFrom.p) },
+                 { opacity: String(1 - 0.45 * psTo.p) }],
+                { duration: duration, easing: easing }));
+            });
+            if (psFrom.info) psFrom.info.icons.forEach(function (ic) {
+              anims.push(ic.animate(
+                [{ opacity: String(0.55 + 0.45 * psFrom.p) },
+                 { opacity: String(0.55 + 0.45 * psTo.p) }],
+                { duration: duration, easing: easing }));
+            });
+          }
+          var finished = false;
+          settleDone = function () {
+            if (finished) return;
+            finished = true;
+            settling = false; settleDone = null;
+            clearTimeout(animTimer);
+            if (tab) commitSwitch(tab); else cleanupVisual();
+          };
+          if (anims[0]) anims[0].onfinish = settleDone;
+          clearTimeout(animTimer);
+          animTimer = setTimeout(settleDone, duration + 90);
+        }
+        function springBack() {
+          if (!locked && !peekEl && !curShift) { cleanupVisual(); return; }
+          settle(null, 0);
+        }
+
+        /* 相邻栏预渲染: 懒渲染提前跑、首屏图片提前解码。
+           只在空闲时一栏一栏来, 手指在滑/正在填框时不抢。 */
+        var warmed = {};
+        function warmTab(tab) {
+          if (!tab || warmed[tab]) return;
+          warmed[tab] = true;
+          if (window.__LUAUG_ACTIVATE_TAB__) {
+            try { window.__LUAUG_ACTIVATE_TAB__(tab); } catch (e) {}
+          }
+          var imgs = document.querySelectorAll('[data-group="' + tab + '"] img');
+          for (var i = 0; i < imgs.length && i < 40; i++) {
+            if (imgs[i].decode && imgs[i].src)
+              imgs[i].decode().catch(function () {});
+          }
+        }
+        var warmTimer = 0;
+        function scheduleWarm() {
+          clearTimeout(warmTimer);
+          var run = function () {
+            var ae = document.activeElement;
+            if (document.hidden || touchId !== null ||
+                (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA"))) {
+              scheduleWarm(); return;
+            }
+            var tabs = visibleTabs();
+            var idx = tabs.indexOf(document.body.getAttribute("data-active-tab"));
+            if (idx < 0) return;
+            if (tabs[idx + 1] && !warmed[tabs[idx + 1]]) {
+              warmTab(tabs[idx + 1]); scheduleWarm();
+            } else if (tabs[idx - 1] && !warmed[tabs[idx - 1]]) {
+              warmTab(tabs[idx - 1]);
+            }
+          };
+          warmTimer = setTimeout(function () {
+            if (window.requestIdleCallback)
+              requestIdleCallback(run, { timeout: 2500 });
+            else run();
+          }, 700);
+        }
+
+        function findTouch(list) {
+          for (var i = 0; i < list.length; i++)
+            if (list[i].identifier === touchId) return list[i];
+          return null;
+        }
+
+        document.addEventListener("touchstart", function (e) {
+          if (settling) return;            /* 吸附动画中不接新手势 */
+          if (touchId !== null) {           /* 第二根手指落下: 取消本次滑动 */
+            touchId = null; locked = false; dead = false; springBack();
+            return;
+          }
+          if (e.touches.length !== 1) return;
+          var t = e.touches[0];
+          if (t.clientX < EDGE || t.clientX > window.innerWidth - EDGE) return;
+          var node = e.target;
+          if (!node || node.nodeType !== 1 || !node.closest) return;
+          if (node.closest("input, textarea, select, [contenteditable], " +
+                ".bottom-nav, #myBgCropStage, .pw-ocr-toast, [data-no-swipe]"))
+            return;
+          if (overlayOpen()) return;
+          swipeTabs = visibleTabs();
+          swipeIdx = swipeTabs.indexOf(document.body.getAttribute("data-active-tab"));
+          if (swipeIdx < 0 || swipeTabs.length < 2) return;
+          touchId = t.identifier;
+          startX = t.clientX; startY = t.clientY;
+          startT = Date.now(); startScrollY = window.scrollY || 0;
+          locked = false; dead = false;
+          curShift = 0; curDx = 0; samples = [{ x: t.clientX, t: startT }];
+        }, { passive: true });
+
+        document.addEventListener("touchmove", function (e) {
+          if (touchId === null || dead) return;
+          var t = findTouch(e.touches);
+          if (!t) return;
+          var dx = t.clientX - startX, dy = t.clientY - startY;
+          samples.push({ x: t.clientX, t: Date.now() });
+          if (samples.length > 24) samples.shift();
+          if (!locked) {
+            if (Math.abs(dy) > 14 && Math.abs(dy) >= Math.abs(dx)) {
+              dead = true; return;          /* 先竖着动了, 这是上下滚 */
+            }
+            if (Math.abs(dx) > LOCK_X && Math.abs(dx) > Math.abs(dy) * 1.8) {
+              locked = true;
+              clearTimeout(animTimer);
+              if (track.getAnimations)
+                track.getAnimations().forEach(function (a) { a.cancel(); });
+              track.style.transition = "none";
+              setSwiping(true);             /* 景深/漂浮先停, 不抢帧 */
+              cacheLayout();                /* 布局只在锁定这一刻读 */
+              warmTab(targetTab(dx));       /* 朝哪边滑, 先渲染哪边 */
+            } else return;
+          }
+          if (Math.abs((window.scrollY || 0) - startScrollY) > 36 ||
+              (Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(dx))) {
+            dead = true; springBack(); return;
+          }
+          curDx = dx;
+          swipeVel = pageW
+            ? -velocity(t.clientX, Date.now()) * 1000 / pageW : 0;
+          if (!reduceMotion.matches) {
+            /* 相邻页露头随方向切换; 到头没相邻页就收起露头 */
+            ensurePeek(targetTab(dx), dx < 0 ? 1 : -1);
+            queueShift(shiftFor(dx));
+          }
+        }, { passive: true });
+
+        document.addEventListener("touchend", function (e) {
+          if (touchId === null) return;
+          var t = findTouch(e.changedTouches);
+          var wasLocked = locked, wasDead = dead;
+          touchId = null; locked = false; dead = false;
+          if (!t || !wasLocked || wasDead) {
+            if (wasLocked && !wasDead) springBack();
+            return;
+          }
+          var dx = t.clientX - startX, dy = t.clientY - startY;
+          curDx = dx;
+          /* 横滑成立后, 松手那一下的点击别误触按钮/开关 */
+          suppressClickUntil = Date.now() + 400;
+          var vel = velocity(t.clientX, Date.now());
+          var enough = Math.abs(dx) >= pageW * SWITCH_RATIO ||
+            (Math.abs(dx) >= FLICK_X && Math.abs(vel) >= FLICK_V &&
+             (vel < 0) === (dx < 0));
+          var tab = (enough && Math.abs(dx) > Math.abs(dy) * 1.4)
+            ? targetTab(dx) : null;
+          settle(tab, vel);
+        }, { passive: true });
+
+        document.addEventListener("touchcancel", function () {
+          if (touchId !== null) {
+            var wasLocked = locked;
+            touchId = null; locked = false; dead = false;
+            if (wasLocked) springBack();
+          }
+        }, { passive: true });
+
+        window.addEventListener("orientationchange", function () {
+          if (locked) { touchId = null; locked = false; springBack(); }
+        }, { passive: true });
+
+        document.addEventListener("click", function (e) {
+          if (settling && e.target && e.target.closest &&
+              e.target.closest(".bottom-nav button[data-tab]")) {
+            e.preventDefault(); e.stopPropagation(); return;
+          }
+          if (Date.now() < suppressClickUntil) {
+            suppressClickUntil = 0;
+            e.preventDefault();
+            e.stopPropagation();
+          }
+          /* 点导航切栏后, 也把新相邻栏排进空闲预渲染 */
+          if (e.target && e.target.closest &&
+              e.target.closest(".bottom-nav button[data-tab]")) scheduleWarm();
+        }, true);
+
+        scheduleWarm();
       })();
     </script>
     <script>
@@ -11904,7 +12963,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
             estimated_power: calRound(calEstimated),
             five_star_s: !!(fiveStarCalEl && fiveStarCalEl.checked),
             inputs: inputs,
-            version: "2.2.12",
+            version: "2.2.13",
             source: "power-sync"
           };
         }
@@ -16120,8 +17179,8 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
 
       (function () {
         var SET_KEY = "luaug-my-settings-v1";
-        var CURRENT_VERSION = "2.2.12";
-        var CURRENT_VERSION_CODE = 35;
+        var CURRENT_VERSION = "2.2.13";
+        var CURRENT_VERSION_CODE = 36;
         window.__LUAUG_CURRENT_VERSION_CODE__ = CURRENT_VERSION_CODE;
 
         var TABS = [
@@ -16211,7 +17270,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
           subOrder: defaultSubOrder(), subHidden: {},
           subCollapsed: {}, tabExpanded: {},
           customBg: { enabled: true, fade: 60, blur: 8, frame: 15, frameSet: false,
-            autoColor: true } };
+            autoColor: true, depth: true, depthAmt: 60 } };
         try {
           var raw = localStorage.getItem(SET_KEY);
           var saved = raw ? JSON.parse(raw) : null;
@@ -16301,6 +17360,11 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
                 settings.customBg.frameSet = true;
               if (saved.customBg.autoColor === false)
                 settings.customBg.autoColor = false;
+              if (saved.customBg.depth === false)
+                settings.customBg.depth = false;
+              var bgDepthAmt = Number(saved.customBg.depthAmt);
+              if (isFinite(bgDepthAmt) && bgDepthAmt >= 0 && bgDepthAmt <= 100)
+                settings.customBg.depthAmt = Math.round(bgDepthAmt / 5) * 5;
             }
           }
         } catch (e) {}
@@ -16715,6 +17779,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
           el("myBgBlurVal").textContent = cfg.blur + "px";
           var root = document.documentElement;
           var layer = el("customBgLayer");
+          var frontLayer = el("customBgDepthFront");
           var preview = el("myBgPreview"), warn = el("myBgWarn");
           var active = !!cfg.enabled && !!bgState.dataUrl;
 
@@ -16742,6 +17807,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
               window.__applyAccHue(th2 == null ? 339 : th2, 1);
             }
             if (layer) layer.style.backgroundImage = "";
+            if (frontLayer) frontLayer.style.backgroundImage = "";
             bgState.appliedUrl = "";
             if (preview) { preview.classList.remove("on"); preview.style.backgroundImage = ""; }
             notifyStatusBar("off", null);
@@ -16750,6 +17816,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
               warn.hidden = !fw;
               warn.textContent = fw;
             }
+            applyDepth();
             return;
           }
           var lum = bgState.lum == null ? 0.5 : bgState.lum;
@@ -16825,6 +17892,8 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
            
           if (layer && bgState.appliedUrl !== bgState.dataUrl) {
             layer.style.backgroundImage = 'url("' + bgState.dataUrl + '")';
+            if (frontLayer)
+              frontLayer.style.backgroundImage = 'url("' + bgState.dataUrl + '")';
             bgState.appliedUrl = bgState.dataUrl;
           }
           if (preview) {
@@ -16855,7 +17924,534 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
             warn.hidden = !msgs.length;
             warn.textContent = msgs.join(" ");
           }
+          applyDepth();
         }
+        /* 景深壁纸：倾斜/滑动/滚动驱动整张图晃动，只动 transform。
+           手感走临界阻尼弹簧（带速度的惯性缓动）：起步加速、停下
+           减速、反向时速度连续过渡，不像旧版每帧固定比例追赶那样
+           一下窜一下停、发僵；按真实帧间隔算，60/120Hz 手感一致。 */
+        var depthState = { on: false, tx: 0, ty: 0, cx: 0, cy: 0,
+          vx: 0, vy: 0, raf: 0, lastT: 0,
+          baseG: null, baseB: null, tiltAt: 0, bound: false,
+          backEl: null, frontEl: null, lastKey: "",
+          introStart: 0, introUntil: 0, idleUntil: 0,
+          lastInputAt: 0, shownUrl: "",
+          touchId: null, touchX: 0, touchY: 0,
+          touchBaseX: 0, touchBaseY: 0 };
+        var depthInput = { x: 0, y: 0 };
+        var depthReduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+        function depthClamp(v) { return Math.max(-1, Math.min(1, v)); }
+        function depthKick() {
+          if (depthState.raf || !depthState.on) return;
+          depthState.raf = requestAnimationFrame(depthTick);
+        }
+        /* 选图/打开景深后自动演示一遍左右晃动,再
+           缓慢漂移一会儿:空间里陀螺仪不一定有事件,手指
+           滑动旧版又被忽略,静止画面看起来就像没开3D。
+           演示只在刚选图等时机跑约3秒+漂移12秒就停,
+           不常驻耗电;减少动态时不自动动。 */
+        function depthStartDemo() {
+          if (!depthState.on || depthReduce.matches) return;
+          var now = performance.now();
+          depthState.introStart = now;
+          depthState.introUntil = now + 2800;
+          depthState.idleUntil = now + 14800;
+          depthKick();
+        }
+        function depthAskTiltPermission() {
+          try {
+            if (typeof DeviceOrientationEvent !== "undefined" &&
+                typeof DeviceOrientationEvent.requestPermission === "function")
+              DeviceOrientationEvent.requestPermission()
+                .catch(function () {});
+          } catch (e) {}
+        }
+        /* 整层景深平移（wagerfield/parallax 原理）：背景整图
+           作为一层统一 translate + 轻倾斜，近层动得多、远层
+           动得少，friction 式缓动由下面的弹簧做。没有局部
+           区间位移/果冻变形：四边、顶层头发、脸部眼睛整图
+           同步移动，墨线只有一份，不撕裂、不双份重影，水印
+           花纹里也不会透出错位的黑线。层放大 overscan 防露边。
+           WebGL 不可用时退回双层兜底：模糊后景小位移、前景
+           大位移（遮罩过渡带在四角外，见样式）。 */
+        var depthGL = { canvas: null, gl: null, prog: null, tex: null,
+          loc: null, texUrl: "", loadingUrl: "", texW: 0, texH: 0,
+          ready: false, failed: false };
+        function depthGLInit() {
+          if (depthGL.gl || depthGL.failed) return !!depthGL.gl;
+          try {
+            var canvas = el("customBgDepthCanvas");
+            if (!canvas) { depthGL.failed = true; return false; }
+            var gl = canvas.getContext("webgl", { alpha: false,
+              antialias: false, depth: false, stencil: false,
+              preserveDrawingBuffer: false }) ||
+              canvas.getContext("experimental-webgl");
+            if (!gl) { depthGL.failed = true; return false; }
+            function shader(type, src) {
+              var s = gl.createShader(type);
+              gl.shaderSource(s, src); gl.compileShader(s);
+              if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+                throw new Error("shader");
+              return s;
+            }
+            var prog = gl.createProgram();
+            gl.attachShader(prog, shader(gl.VERTEX_SHADER,
+              "attribute vec2 aPos; attribute vec2 aUv; varying vec2 vUv;" +
+              "void main(){ vUv=aUv; gl_Position=vec4(aPos,0.0,1.0); }"));
+            gl.attachShader(prog, shader(gl.FRAGMENT_SHADER,
+              "precision mediump float; varying vec2 vUv;" +
+              "uniform sampler2D uTex;" +
+              "uniform vec2 uCover;" +
+              "uniform vec2 uFgOffset;" +
+              "uniform vec2 uBlurStep;" +
+              "uniform vec2 uTilt;" +
+              "uniform float uAspect;" +
+              "vec3 tap(vec2 uv){ return texture2D(uTex," +
+              "clamp(uv,0.001,0.999)).rgb; }" +
+              "vec3 blur9(vec2 uv,vec2 s){ vec2 dxy=vec2(s.x,s.y);" +
+              "return tap(uv)*0.24" +
+              "+(tap(uv+vec2(s.x,0.0))+tap(uv-vec2(s.x,0.0))" +
+              "+tap(uv+vec2(0.0,s.y))+tap(uv-vec2(0.0,s.y)))*0.12" +
+              "+(tap(uv+dxy)+tap(uv-dxy)" +
+              "+tap(uv+vec2(s.x,-s.y))+tap(uv+vec2(-s.x,s.y)))*0.07; }" +
+              "void main(){" +
+              /* 整画面:整图一层统一平移+轻倾斜,墨线只有一份。
+                 取景 0.82 留 overscan 边距,晃动不露边。 */
+              "vec2 sp=vec2((vUv.x-0.5)*uAspect,vUv.y-0.5);" +
+              "float ang=-uTilt.x*0.01;" +
+              "float ca=cos(ang),sa=sin(ang);" +
+              "sp=mat2(ca,-sa,sa,ca)*sp;" +
+              "float sc=0.9975-0.0025*uTilt.y-0.003*abs(uTilt.x);" +
+              "vec2 base=0.5+vec2(sp.x/uAspect,sp.y)*uCover*0.82*sc;" +
+              "vec2 fgUv=0.5+(base-0.5)-uFgOffset;" +
+              "vec3 c=blur9(fgUv,uBlurStep);" +
+              "float l=dot(c,vec3(0.2126,0.7152,0.0722));" +
+              "c=mix(vec3(l),c,1.03)*1.05;" +
+              "gl_FragColor=vec4(c,1.0); }"));
+            gl.linkProgram(prog);
+            if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
+              throw new Error("link");
+            gl.useProgram(prog);
+            var buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+              -1, -1, 0, 1,  1, -1, 1, 1,  -1, 1, 0, 0,  1, 1, 1, 0]),
+              gl.STATIC_DRAW);
+            var aPos = gl.getAttribLocation(prog, "aPos");
+            var aUv = gl.getAttribLocation(prog, "aUv");
+            gl.enableVertexAttribArray(aPos);
+            gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 16, 0);
+            gl.enableVertexAttribArray(aUv);
+            gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 16, 8);
+            depthGL.loc = {
+              uTex: gl.getUniformLocation(prog, "uTex"),
+              uCover: gl.getUniformLocation(prog, "uCover"),
+              uFgOffset: gl.getUniformLocation(prog, "uFgOffset"),
+              uTilt: gl.getUniformLocation(prog, "uTilt"),
+              uBlurStep: gl.getUniformLocation(prog, "uBlurStep"),
+              uAspect: gl.getUniformLocation(prog, "uAspect")
+            };
+            depthGL.tex = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, depthGL.tex);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            canvas.addEventListener("webglcontextlost", function () {
+              depthGL.ready = false; depthGL.failed = true;
+              depthGL.gl = null; depthGL.texUrl = ""; depthGL.loadingUrl = "";
+              document.documentElement.removeAttribute("data-depth-gl");
+              depthState.lastKey = "";
+              if (depthState.on) depthApply();
+            });
+            depthGL.canvas = canvas; depthGL.gl = gl; depthGL.prog = prog;
+            return true;
+          } catch (e) {
+            depthGL.failed = true; depthGL.gl = null;
+            return false;
+          }
+        }
+        function depthGLEnsureTexture() {
+          var url = bgState.dataUrl || "";
+          if (!url || depthGL.failed) return false;
+          if (depthGL.ready && depthGL.texUrl === url) return true;
+          /* 换了新图：先撤下旧纹理画布，露出已更新的兜底图层，
+             新纹理就绪再切回，中间不闪旧图、不叠双份 */
+          document.documentElement.removeAttribute("data-depth-gl");
+          if (depthGL.loadingUrl === url) return false;
+          if (!depthGLInit()) return false;
+          depthGL.loadingUrl = url;
+          var img = new Image();
+          img.onload = function () {
+            if (depthGL.loadingUrl !== url) return;
+            depthGL.loadingUrl = "";
+            try {
+              var gl = depthGL.gl;
+              if (!gl) return;
+              gl.bindTexture(gl.TEXTURE_2D, depthGL.tex);
+              gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA,
+                gl.UNSIGNED_BYTE, img);
+              depthGL.texW = img.naturalWidth || 1;
+              depthGL.texH = img.naturalHeight || 1;
+              depthGL.texUrl = url;
+              depthGL.ready = true;
+              depthState.lastKey = "";
+              if (depthState.on) depthApply();
+            } catch (e) {
+              depthGL.failed = true; depthGL.ready = false;
+            }
+          };
+          img.onerror = function () {
+            if (depthGL.loadingUrl === url) depthGL.loadingUrl = "";
+            depthGL.failed = true;
+          };
+          img.src = url;
+          return false;
+        }
+        function depthGLDraw(amt) {
+          var gl = depthGL.gl, canvas = depthGL.canvas;
+          if (!gl || !canvas || !depthGL.ready) return false;
+          var vw = window.innerWidth || 1, vh = window.innerHeight || 1;
+          /* 画布尺寸钉住大视口:滚动时浏览器底栏伸缩只改
+             innerHeight 几十 px,旧版跟着改 canvas 宽高,
+             改一次缓冲清一次,最底下一条闪。宽度变(转屏)
+             或高度差超过 120px(真缩放)才重设。 */
+          if (depthGL.stableW !== vw ||
+              !depthGL.stableH || vh < depthGL.stableH - 120) {
+            depthGL.stableW = vw; depthGL.stableH = vh;
+          } else if (vh > depthGL.stableH) depthGL.stableH = vh;
+          vh = depthGL.stableH;
+          var lite = document.documentElement
+            .getAttribute("data-perf") === "lite";
+          var dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.25 : 1.5);
+          var cw = Math.max(1, Math.round(vw * dpr));
+          var ch = Math.max(1, Math.round(vh * dpr));
+          if (canvas.width !== cw || canvas.height !== ch) {
+            canvas.width = cw; canvas.height = ch;
+          }
+          gl.viewport(0, 0, cw, ch);
+          gl.useProgram(depthGL.prog);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, depthGL.tex);
+          gl.uniform1i(depthGL.loc.uTex, 0);
+          var viewAspect = vw / vh;
+          var imgAspect = depthGL.texW / Math.max(1, depthGL.texH);
+          var coverX = 1, coverY = 1;
+          if (viewAspect > imgAspect) coverY = imgAspect / viewAspect;
+          else coverX = viewAspect / imgAspect;
+          gl.uniform2f(depthGL.loc.uCover, coverX, coverY);
+          gl.uniform1f(depthGL.loc.uAspect, viewAspect);
+          /* 整画面 100% 满倾斜横晃约 44px、竖晃约 32px 真满档;
+             zoom 须与着色器一致,位移不越 overscan 边距。 */
+          var zoom = 0.82;
+          var fgX = Math.min(44, vw * 0.11) * amt * depthState.cx;
+          var fgY = Math.min(32, vh * 0.04) * amt * depthState.cy;
+          gl.uniform2f(depthGL.loc.uFgOffset,
+            fgX * coverX * zoom / vw, fgY * coverY * zoom / vh);
+          gl.uniform2f(depthGL.loc.uTilt,
+            amt * depthState.cx, amt * depthState.cy);
+          var blurPx = Math.min(6, (settings.customBg.blur || 0) * 0.4);
+          gl.uniform2f(depthGL.loc.uBlurStep,
+            blurPx * coverX * zoom / vw, blurPx * coverY * zoom / vh);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          return true;
+        }
+        /* 只动背景层，不碰根变量/水印：每帧只画一张图，不重算全页样式 */
+        function depthApply() {
+          var st = depthState;
+          if (!st.backEl) st.backEl = el("customBgLayer");
+          if (!st.frontEl) st.frontEl = el("customBgDepthFront");
+          /* 强度不打折：安卓 lite 只降画布分辨率/滤镜省帧，
+             位移幅度与画质无关，100% 就是满档（此前 lite 打
+             五五折，正是 100% 感觉变弱的主因） */
+          var amt = settings.customBg.depthAmt / 100;
+          var useGL = depthGLEnsureTexture();
+          var key = (useGL ? "gl" : "css") + "," + amt.toFixed(3) + "," +
+            (amt * st.cx).toFixed(4) + "," +
+            (amt * st.cy).toFixed(4) + "," +
+            (window.innerWidth || 0) + "w" +
+            "," + settings.customBg.blur;
+          if (key === st.lastKey) return;
+          st.lastKey = key;
+          if (useGL && depthGLDraw(amt)) {
+            var wasShown = document.documentElement
+              .getAttribute("data-depth-gl") === "on";
+            document.documentElement.setAttribute("data-depth-gl", "on");
+            /* 画布刚从隐藏变显示时下一帧再画一次,防止
+               WebGL 缓冲在显示前被清掉只剩静止旧图 */
+            if (!wasShown) requestAnimationFrame(function () {
+              depthState.lastKey = "";
+              if (depthState.on) depthApply();
+            });
+            return;
+          }
+          document.documentElement.removeAttribute("data-depth-gl");
+          /* 兜底双层整层平移（parallax 原理）：模糊后景小位移、
+             前景大位移，同向整层 translate3d + 轻倾斜，幅度按
+             屏宽封顶不越 overscan 边距（前景 scale 1.18 每边
+             留 9% 屏宽）；遮罩过渡带在屏幕外、后层重模糊，
+             头发/脸只有前景一份，不透黑线重影 */
+          var vw2 = window.innerWidth || 1, vh2 = window.innerHeight || 1;
+          var fx = Math.min(40, vw2 * 0.095) * st.cx * amt;
+          var fy = Math.min(28, vh2 * 0.036) * st.cy * amt;
+          /* 兜底整画面:前景整图多动,模糊后景反向少动 */
+          var bx = fx * -0.38, by = fy * -0.38;
+          var rot = (0.57 * st.cx * amt).toFixed(3);
+          if (st.backEl) st.backEl.style.transform =
+            "translate3d(" + bx.toFixed(2) + "px," + by.toFixed(2) +
+            "px,0) rotate(" + (rot * -0.3).toFixed(3) + "deg) scale(1.03)";
+          if (st.frontEl) st.frontEl.style.transform =
+            "translate3d(" + fx.toFixed(2) + "px," + fy.toFixed(2) +
+            "px,0) rotate(" + rot + "deg) scale(1.26)";
+        }
+        /* 临界阻尼弹簧单步（SmoothDamp）：速度连续、不过冲，
+           倾斜/指针/滚动的阶梯式输入被揉成一条顺滑曲线，
+           停手后带一点惯性自然收住，像第一版的跟手感。
+           smoothTime 0.11s：约 0.2s 跟到九成，不拖泥带水。 */
+        function depthSpring(cur, target, vel, dt) {
+          var omega = 2 / 0.11;
+          var x = omega * dt;
+          var exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+          var change = cur - target;
+          var temp = (vel + omega * change) * dt;
+          var nextVel = (vel - omega * temp) * exp;
+          var next = target + (change + temp) * exp;
+          if ((target - cur > 0) === (next > target)) {
+            next = target; nextVel = 0;
+          }
+          return [next, nextVel];
+        }
+        function depthTick(now) {
+          depthState.raf = 0;
+          if (!depthState.on) return;
+          var st = depthState;
+          /* 自动演示:左右各晃一次回中心;之后无输入时
+             缓慢漂移,有人倾斜/滑动就让位给真输入 */
+          var autoMoving = false;
+          if (!depthReduce.matches && now < st.introUntil) {
+            var p = Math.max(0, Math.min(1,
+              (now - st.introStart) / 2800));
+            st.tx = Math.sin(p * Math.PI * 2) * 0.92;
+            st.ty = -Math.sin(p * Math.PI) * 0.35;
+            autoMoving = true;
+          } else if (!depthReduce.matches &&
+              document.documentElement.getAttribute("data-swiping") !== "on" &&
+              now - st.lastInputAt > 3500) {
+            /* 无输入时持续缓慢漂移,不再漂 12 秒就停死:
+               停死后背景完全不动,看着像没开景深。幅度
+               加大到左右 0.55,主体和背景反向错开看得清;
+               有倾斜/滑动立刻让位,减少动态时不漂。 */
+            st.tx = depthClamp(depthInput.x * 0.5 +
+              Math.sin(now / 2600) * 0.55);
+            st.ty = depthClamp(depthInput.y * 0.5 +
+              Math.cos(now / 3400) * 0.34);
+            autoMoving = true;
+          } else if (st.introUntil && now >= st.introUntil) {
+            st.introUntil = 0;
+            depthRetarget();
+          }
+          /* 真实帧间隔驱动，夹在 1/240~1/20s：高刷屏不加速、
+             切后台回来不跳一大步 */
+          var dt = st.lastT ? (now - st.lastT) / 1000 : 1 / 60;
+          st.lastT = now;
+          dt = Math.max(1 / 240, Math.min(1 / 20, dt));
+          var sx = depthSpring(st.cx, st.tx, st.vx, dt);
+          var sy = depthSpring(st.cy, st.ty, st.vy, dt);
+          st.cx = sx[0]; st.vx = sx[1];
+          st.cy = sy[0]; st.vy = sy[1];
+          /* 收到亚像素级（满档约 0.06px）且速度近零就停帧：
+             陀螺仪静止微抖被弹簧+死区滤掉，不常驻重绘 */
+          var settled = !autoMoving &&
+            Math.abs(st.tx - st.cx) < 0.0012 && Math.abs(st.vx) < 0.01 &&
+            Math.abs(st.ty - st.cy) < 0.0012 && Math.abs(st.vy) < 0.01;
+          if (settled) {
+            st.cx = st.tx; st.cy = st.ty;
+            st.vx = 0; st.vy = 0; st.lastT = 0;
+          }
+          /* 漂移帧限到约 20fps:肉眼一样顺,整屏重画少
+             三分之二,水印层不被每帧重绘带着闪 */
+          if (!autoMoving || now < st.introUntil ||
+              now - (st.lastDrawAt || 0) >= 50) {
+            st.lastDrawAt = now;
+            depthApply();
+          }
+          if (!settled) depthKick();
+        }
+        function depthRetarget() {
+          if (performance.now() < depthState.introUntil) return;
+          /* 左右滑动切页期间景深先停: 不和切页动画抢帧, 也不跟着
+             切页回顶的滚动跳一下; 滑完下一次倾斜/滚动自然接上 */
+          if (document.documentElement.getAttribute("data-swiping") === "on")
+            return;
+          var y = window.scrollY || document.documentElement.scrollTop || 0;
+          var tx = depthClamp(depthInput.x);
+          var ty = depthClamp(depthInput.y - Math.min(y, 900) / 900 * 0.5);
+          /* 死区只滤亚像素微抖（满档约 0.08px）：陀螺仪静止时
+             不触发重绘；真实小幅倾斜累积过死区后目标连续接上，
+             不像旧版 0.004 死区那样攒一截再跳、显得生硬。
+             倾斜/指针/滚动都只改目标、共用同一个 rAF 循环合并。 */
+          if (Math.abs(tx - depthState.tx) < 0.0015 &&
+              Math.abs(ty - depthState.ty) < 0.0015) return;
+          depthState.tx = tx;
+          depthState.ty = ty;
+          depthKick();
+        }
+        function onDepthTilt(e) {
+          if (!depthState.on || e.gamma == null || e.beta == null) return;
+          var st = depthState;
+          if (st.baseG == null) { st.baseG = e.gamma; st.baseB = e.beta; }
+          st.baseG += (e.gamma - st.baseG) * 0.0012;
+          st.baseB += (e.beta - st.baseB) * 0.0012;
+          var dg = e.gamma - st.baseG, db = e.beta - st.baseB;
+          var ang = (screen.orientation && screen.orientation.angle) ||
+            window.orientation || 0;
+          var x, y;
+          if (ang === 90) { x = db / 17; y = -dg / 14; }
+          else if (ang === -90 || ang === 270) { x = -db / 17; y = dg / 14; }
+          else { x = dg / 17; y = db / 14; }
+          x = depthClamp(x); y = depthClamp(y);
+          if (Math.abs(x - depthInput.x) > 0.08 ||
+              Math.abs(y - depthInput.y) > 0.08)
+            st.lastInputAt = performance.now();
+          if (Math.abs(x) > 0.3 || Math.abs(y) > 0.3)
+            st.introUntil = 0;
+          depthInput.x = x;
+          depthInput.y = y;
+          st.tiltAt = Date.now();
+          depthRetarget();
+        }
+        function onDepthPointer(e) {
+          if (!depthState.on) return;
+          var st = depthState;
+          if (e.pointerType === "touch") {
+            /* 手指滑动拖动景深:按拖动距离走,不跟手指
+               绝对位置跳;点在按钮/滑杆/开关上时不抢 */
+            if (st.touchId === null || e.pointerId !== st.touchId)
+              return;
+            depthInput.x = depthClamp(st.touchBaseX +
+              (e.clientX - st.touchX) / 130);
+            depthInput.y = depthClamp(st.touchBaseY +
+              (e.clientY - st.touchY) / 180);
+            st.lastInputAt = performance.now();
+            st.introUntil = 0;
+            depthRetarget();
+            return;
+          }
+          var w = window.innerWidth || 1, h = window.innerHeight || 1;
+          depthInput.x = depthClamp((e.clientX / w) * 2 - 1);
+          depthInput.y = depthClamp((e.clientY / h) * 2 - 1);
+          st.lastInputAt = performance.now();
+          depthRetarget();
+        }
+        function onDepthTouchStart(e) {
+          if (!depthState.on || e.pointerType !== "touch") return;
+          if (depthState.touchId !== null) return;
+          var t = e.target;
+          if (t && t.closest && t.closest(
+              "input,button,select,textarea,a,label,.bottom-nav," +
+              ".my-bg-crop-overlay")) return;
+          depthState.touchId = e.pointerId;
+          depthState.touchX = e.clientX;
+          depthState.touchY = e.clientY;
+          depthState.touchBaseX = depthInput.x;
+          depthState.touchBaseY = depthInput.y;
+        }
+        function onDepthTouchEnd(e) {
+          if (e.pointerId !== depthState.touchId) return;
+          depthState.touchId = null;
+          depthState.lastInputAt = performance.now();
+          depthState.idleUntil = Math.max(depthState.idleUntil,
+            performance.now() + 12000);
+          depthRetarget();
+          depthKick();
+        }
+        function applyDepth() {
+          var cfg = settings.customBg;
+          /* 减少动态只关自动演示/漂移,不整块关景深:
+             用户自己滑动/倾斜照常晃 */
+          var on = !!cfg.enabled && cfg.depth !== false &&
+            !!bgState.dataUrl;
+          var root = document.documentElement;
+          var sw = el("myBgDepth");
+          if (sw) sw.checked = cfg.depth !== false;
+          var amtRow = el("myBgDepthAmtRow");
+          if (amtRow) amtRow.hidden = cfg.depth === false;
+          var amt = el("myBgDepthAmt");
+          if (amt && document.activeElement !== amt)
+            amt.value = String(cfg.depthAmt);
+          var amtVal = el("myBgDepthAmtVal");
+          if (amtVal) amtVal.textContent = cfg.depthAmt + "%";
+          if (on) {
+            var wasOn = depthState.on;
+            var newBg = depthState.shownUrl !== bgState.dataUrl;
+            depthState.shownUrl = bgState.dataUrl;
+            root.setAttribute("data-depth", "on");
+            depthState.on = true;
+            if (!depthState.bound) {
+              depthState.bound = true;
+              window.addEventListener("deviceorientation", onDepthTilt,
+                { passive: true });
+              window.addEventListener("pointerdown", onDepthTouchStart,
+                { passive: true });
+              window.addEventListener("pointermove", onDepthPointer,
+                { passive: true });
+              window.addEventListener("pointerup", onDepthTouchEnd,
+                { passive: true });
+              window.addEventListener("pointercancel", onDepthTouchEnd,
+                { passive: true });
+              window.addEventListener("scroll", function () {
+                if (depthState.on) {
+                  depthState.lastInputAt = performance.now();
+                  depthRetarget();
+                }
+              }, { passive: true });
+              window.addEventListener("resize", function () {
+                if (depthState.on) { depthState.lastKey = ""; depthApply(); }
+              }, { passive: true });
+            }
+            depthState.lastKey = "";
+            depthApply();
+            /* 刚打开景深或刚换背景图:自动演示一遍,
+               不用等倾斜才知道有没有生效 */
+            if (!wasOn || newBg) depthStartDemo();
+            else depthRetarget();
+          } else {
+            root.removeAttribute("data-depth");
+            root.removeAttribute("data-depth-gl");
+            depthState.on = false;
+            depthState.tx = depthState.ty = 0;
+            depthState.cx = depthState.cy = 0;
+            depthState.vx = depthState.vy = 0;
+            depthState.lastT = 0;
+            depthState.introUntil = 0; depthState.idleUntil = 0;
+            depthState.touchId = null;
+            if (!bgState.dataUrl) depthState.shownUrl = "";
+            depthInput.x = 0; depthInput.y = 0;
+            depthState.lastKey = "";
+            if (depthState.backEl) depthState.backEl.style.transform = "";
+            if (depthState.frontEl) depthState.frontEl.style.transform = "";
+          }
+        }
+        el("myBgDepth").addEventListener("change", function () {
+          settings.customBg.depth = !!el("myBgDepth").checked;
+          if (settings.customBg.depth) depthAskTiltPermission();
+          depthState.baseG = null; depthState.baseB = null;
+          persist();
+          applyDepth();
+        });
+        el("myBgDepthAmt").addEventListener("change", function () {
+          depthStartDemo();
+        });
+        el("myBgDepthAmt").addEventListener("input", function () {
+          var v = Math.max(0, Math.min(100,
+            Math.round(Number(el("myBgDepthAmt").value) / 5) * 5));
+          settings.customBg.depthAmt = v;
+          el("myBgDepthAmtVal").textContent = v + "%";
+          if (depthState.on) depthApply();
+          clearTimeout(bgPersistTimer);
+          bgPersistTimer = setTimeout(persist, 300);
+        });
         function bgStatus(t) { var n = el("myBgStatus"); if (!n) return; t = t || ""; if (t && !/(没处理成功|不是图片|打不开|存不住|失败)/.test(t)) t = ""; n.textContent = t; }
         function measureImage(img) {
           try {
@@ -16982,6 +18578,8 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
             } else if (key === "blur") {
               root.style.setProperty("--custom-bg-blur", v + "px");
               el("myBgBlurVal").textContent = v + "px";
+              /* 单层画布的模糊在着色器里，滑杆动时重画一帧跟上 */
+              if (depthState.on) { depthState.lastKey = ""; depthApply(); }
             }
             clearTimeout(bgPersistTimer);
             bgPersistTimer = setTimeout(persist, 300);
@@ -17129,6 +18727,7 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
             bgState.appliedPreview = "";
             settings.customBg.enabled = true;
             persist();
+            depthAskTiltPermission();
             applyCustomBg();
             closeBgCrop();
             var savedW = cropped.canvas ? cropped.canvas.width : 0;
@@ -18009,7 +19608,12 @@ function pwOcrDetectFiveStarS(rgba, imgW, imgH, words) {
 
           overlay.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(74,52,66,.42);padding:20px;box-sizing:border-box;";
 
+          var lastTouchCountAt = 0;
           function touchCount() {
+            /* pointerdown/touchstart/click 同一次点按会各来一遍, 只数一次 */
+            var now = Date.now();
+            if (now - lastTouchCountAt < 400) return;
+            lastTouchCountAt = now;
             if (!dispatched) return;
             if (window.__LUAUG_REPORT_NOTICE_TOUCH__)
               window.__LUAUG_REPORT_NOTICE_TOUCH__(id);
